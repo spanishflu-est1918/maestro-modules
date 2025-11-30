@@ -5,7 +5,7 @@
  * reordering, completion, and favouriting.
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo, memo } from 'react';
+import { useState, useCallback, useRef, useEffect, memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   DndContext,
