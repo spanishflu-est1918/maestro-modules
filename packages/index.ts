@@ -13,6 +13,7 @@ import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modul
 // v2 Module Classes
 import TasksModule from './tasks/TasksModule';
 import NotesModule from './notes/NotesModule';
+import TerminalModule from './terminal/TerminalModule';
 
 /**
  * Load all modules at startup
@@ -31,6 +32,13 @@ export async function initializeModules(): Promise<void> {
   await loadModule(NotesModule, {
     id: 'notes',
     name: 'Notes',
+    version: '2.0.0',
+  });
+
+  // Load Terminal module
+  await loadModule(TerminalModule, {
+    id: 'terminal',
+    name: 'Terminal',
     version: '2.0.0',
   });
 
@@ -62,4 +70,3 @@ export type {
   ModuleRendererProps,
 } from '@/lib/module-types';
 export { ModuleRenderer, useModule, useModulesByDisplayMode } from '@/lib/module-runtime';
-
