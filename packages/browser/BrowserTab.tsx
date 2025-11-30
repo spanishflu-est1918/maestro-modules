@@ -24,7 +24,7 @@ export function BrowserTab({ tabId }: BrowserTabProps) {
 
   // Browser is always considered active when rendered in a window
   return (
-    <div className="h-full w-full">
+    <div className="h-full w-full flex flex-col">
       <BrowserPanel tab={tab} isActive={true} />
     </div>
   );
