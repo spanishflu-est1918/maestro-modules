@@ -14,6 +14,7 @@ import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modul
 import TasksModule from './tasks/TasksModule';
 import NotesModule from './notes/NotesModule';
 import TerminalModule from './terminal/TerminalModule';
+import BrowserModule from './browser/BrowserModule';
 
 /**
  * Load all modules at startup
@@ -39,6 +40,13 @@ export async function initializeModules(): Promise<void> {
   await loadModule(TerminalModule, {
     id: 'terminal',
     name: 'Terminal',
+    version: '2.0.0',
+  });
+
+  // Load Browser module
+  await loadModule(BrowserModule, {
+    id: 'browser',
+    name: 'Browser',
     version: '2.0.0',
   });
 
