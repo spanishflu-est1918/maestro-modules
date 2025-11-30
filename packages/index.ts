@@ -3,9 +3,12 @@
  *
  * Loads all modules using the v2 MaestroModule class-based system.
  * The v2 system provides imperative registration with more contribution points.
+ *
+ * Also loads external modules from ~/.maestro/modules/
  */
 
 import { loadModule } from '@/lib/maestro-sdk';
+import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modules';
 
 // v2 Module Classes
 import TasksModule from './tasks/TasksModule';
@@ -17,19 +20,24 @@ import NotesModule from './notes/NotesModule';
 export async function initializeModules(): Promise<void> {
   console.log('[Modules] Initializing v2 modules...');
 
-  // Load Tasks module
+  // Load built-in Tasks module
   await loadModule(TasksModule, {
     id: 'tasks',
     name: 'Tasks',
     version: '2.0.0',
   });
 
-  // Load Notes module
+  // Load built-in Notes module
   await loadModule(NotesModule, {
     id: 'notes',
     name: 'Notes',
     version: '2.0.0',
   });
+
+  console.log('[Modules] Built-in modules loaded');
+
+  // Load external modules from ~/.maestro/modules/
+  await initializeExternalModules();
 
   console.log('[Modules] All modules loaded');
 }
