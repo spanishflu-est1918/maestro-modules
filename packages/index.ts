@@ -1,18 +1,50 @@
 /**
- * Modules Registration
+ * Modules Registration (v2)
  *
- * This file imports all modules, which triggers their self-registration
- * with the module registry.
+ * Loads all modules using the v2 MaestroModule class-based system.
+ * The v2 system provides imperative registration with more contribution points.
  */
 
-// Import modules to trigger their registration
-import './tasks';
-import './notes';
+import { loadModule } from '@/lib/maestro-sdk';
 
-// Future modules will be imported here:
-// import './agents';
+// v2 Module Classes
+import TasksModule from './tasks/TasksModule';
+import NotesModule from './notes/NotesModule';
 
-// Re-export module registry and types for convenience
+/**
+ * Load all modules at startup
+ */
+export async function initializeModules(): Promise<void> {
+  console.log('[Modules] Initializing v2 modules...');
+
+  // Load Tasks module
+  await loadModule(TasksModule, {
+    id: 'tasks',
+    name: 'Tasks',
+    version: '2.0.0',
+  });
+
+  // Load Notes module
+  await loadModule(NotesModule, {
+    id: 'notes',
+    name: 'Notes',
+    version: '2.0.0',
+  });
+
+  console.log('[Modules] All modules loaded');
+}
+
+// Re-export v2 SDK for convenience
+export {
+  MaestroModule,
+  contributionRegistry,
+  getMaestroApp,
+  loadModule,
+  getModule,
+  getAllModules,
+} from '@/lib/maestro-sdk';
+
+// Re-export v1 registry for backward compatibility
 export { moduleRegistry } from '@/lib/module-registry';
 export type {
   ModuleManifest,

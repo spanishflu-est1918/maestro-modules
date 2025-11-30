@@ -1,25 +1,16 @@
 /**
  * Tasks Module
  *
- * Provides task management with two display modes:
- * - Embedded: Simple task list for SpaceCard
- * - Tab: Full Kanban board with columns
+ * v2: Uses MaestroModule class (see TasksModule.ts)
+ * This file just exports components for direct imports.
  */
 
-import { moduleRegistry } from '@/lib/module-registry';
-import { manifest } from './manifest';
-import { TasksEmbedded } from './TasksEmbedded';
-import { TasksTab } from './TasksTab';
+// v2 module class (main entry point)
+export { default as TasksModule } from './TasksModule';
 
-// Register the module
-moduleRegistry.register(manifest, {
-  embedded: TasksEmbedded,
-  tab: TasksTab,
-});
-
-// Export for direct imports if needed
-export { manifest } from './manifest';
+// Components (for direct imports if needed)
 export { TasksEmbedded } from './TasksEmbedded';
 export { TasksTab } from './TasksTab';
+export { manifest } from './manifest';
 export * from './types';
 
