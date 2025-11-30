@@ -37,7 +37,7 @@ export default class TasksModule extends MaestroModule {
     this.addCommand({
       id: 'add-task',
       name: 'Add Task',
-      shortcut: 'Cmd+Shift+T',
+      shortcut: 'Cmd+Shift+A',  // A for Add (T is taken by restore tab)
       callback: () => this.quickAddTask(),
     });
 
