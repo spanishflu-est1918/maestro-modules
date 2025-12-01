@@ -31,17 +31,6 @@ export default class CopilotModule extends MaestroModule {
       order: 10,
     });
 
-    // Register floating nav item to toggle the sidebar panel
-    this.registerFloatingNavItem({
-      id: 'copilot',
-      icon: 'MessageSquare',
-      tooltip: 'Copilot (⌘⇧.)',
-      order: 50,
-      onClick: () => this.toggleSidebar(this.panelId),
-      isActive: () => contributionRegistry.state.sidebarOpen && 
-                      contributionRegistry.state.activeSidebarPanel === this.panelId,
-    });
-
     // Register toggle command
     this.addCommand({
       id: 'toggle-copilot',
