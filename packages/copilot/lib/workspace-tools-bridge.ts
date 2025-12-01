@@ -5,29 +5,35 @@
  * and executes them using client-side store access.
  */
 
-import { workspaceStore } from '@/stores/workspace.store';
-import { spacesStore } from '@/stores/spaces.store';
+import { getWorkspaceStore } from '@/stores/workspace.store';
+import { getSpacesStore } from '@/stores/spaces.store';
 import { notesStore } from '@/stores/notes.store';
+
+// Helper to get current store values
+const getWorkspace = () => getWorkspaceStore();
+const getSpaces = () => getSpacesStore();
 
 // Tool implementations with direct store access
 const toolImplementations: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
   get_workspace_summary: async () => {
-    const spaces = spacesStore.map(s => ({
+    const workspace = getWorkspace();
+    const spaces = getSpaces();
+    return spaces.map(s => ({
       id: s.id,
       name: s.name,
       isActive: s.isActive,
-      tabs: workspaceStore.tabs
+      tabs: workspace.tabs
         .filter(t => t.spaceId === s.id)
         .map(t => ({ id: t.id, title: t.title, type: t.type, url: t.url }))
     }));
-    return spaces;
   },
 
   get_active_tab: async () => {
-    const activeTabId = workspaceStore.activeTabId;
+    const workspace = getWorkspace();
+    const activeTabId = workspace.activeTabId;
     if (!activeTabId) return { error: 'No active tab' };
 
-    const tab = workspaceStore.tabs.find(t => t.id === activeTabId);
+    const tab = workspace.tabs.find(t => t.id === activeTabId);
     if (!tab) return { error: 'Tab not found' };
 
     if (tab.type === 'note') {
@@ -69,11 +75,13 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
   },
 
   list_spaces: async () => {
-    return spacesStore.map(s => ({
+    const workspace = getWorkspace();
+    const spaces = getSpaces();
+    return spaces.map(s => ({
       id: s.id,
       name: s.name,
       isActive: s.isActive,
-      tabCount: workspaceStore.tabs.filter(t => t.spaceId === s.id).length,
+      tabCount: workspace.tabs.filter(t => t.spaceId === s.id).length,
     }));
   },
 

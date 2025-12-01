@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { Conversation, ConversationContent, ConversationEmptyState } from '@/components/ai-elements/conversation';
-import { Message, MessageContent, MessageInput } from '@/components/ai-elements/message';
+import { Message, MessageContent } from '@/components/ai-elements/message';
 import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/components/ai-elements/tool';
 import { useCopilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
-import { Plus, Terminal, AlertCircle, RefreshCw } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Terminal, AlertCircle, RefreshCw, Send } from 'lucide-react';
 import { CHAT_API_URL } from '@/lib/constants';
+import { cn } from '@/lib/utils';
 
 export function CopilotChat() {
   const { activeConversationId, provider, model, openRouterKey, openRouterModel } = useCopilotStore();
@@ -129,11 +131,21 @@ export function CopilotChat() {
       
       <div className="p-4 border-t bg-background/50 backdrop-blur-sm">
         <form onSubmit={handleSubmit} className="relative">
-          <MessageInput 
+          <Textarea 
             value={input} 
             onChange={handleInputChange}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSubmit(e as unknown as React.FormEvent);
+              }
+            }}
             placeholder="Ask about your workspace..."
-            className="pr-12 min-h-[50px]"
+            className={cn(
+              "pr-12 min-h-[50px] max-h-[200px] resize-none",
+              "bg-muted/50 border-border/50 focus:border-primary/50"
+            )}
+            rows={1}
           />
           <Button 
             type="submit" 
@@ -141,7 +153,7 @@ export function CopilotChat() {
             disabled={isLoading || !input.trim()}
             className="absolute right-2 bottom-2 h-8 w-8"
           >
-            <Plus className="w-4 h-4 rotate-90" /> 
+            <Send className="w-4 h-4" /> 
           </Button>
         </form>
       </div>
