@@ -93,46 +93,20 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     setDrawerOpen(true);
   };
 
-  // No workflow configured - show setup button
-  if (workflow.length === 0) {
-    return (
-      <>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              onClick={handleConfigure}
-              className="flex items-center justify-center w-[52px] h-[52px] rounded-xl bg-white/6 hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Settings2 className="w-5 h-5" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            <p className="text-xs">Setup workflow</p>
-          </TooltipContent>
-        </Tooltip>
-        
-        <WorkflowDrawer
-          spaceId={spaceId}
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
-        />
-      </>
-    );
-  }
-
   // Get button appearance based on state
+  // Green when running, grey when idle/complete
   const getButtonStyle = () => {
     switch (state.status) {
       case 'running':
-        return 'bg-amber-500/20 text-amber-400';
+        return 'bg-emerald-500/30 text-emerald-400 ring-2 ring-emerald-500/50';
       case 'paused':
         return 'bg-sky-500/20 text-sky-400';
       case 'error':
         return 'bg-rose-500/20 text-rose-400';
       case 'complete':
-        return 'bg-emerald-500/20 text-emerald-400';
+      case 'idle':
       default:
-        return 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 hover:text-emerald-300';
+        return 'bg-zinc-500/20 hover:bg-emerald-500/20 text-zinc-400 hover:text-emerald-400';
     }
   };
 
