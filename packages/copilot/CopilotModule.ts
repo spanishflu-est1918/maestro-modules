@@ -10,7 +10,7 @@
 
 import { MaestroModule } from '@/lib/maestro-sdk';
 import { CopilotPanel } from './components/CopilotPanel';
-import { copilotStore, copilotActions } from './lib/copilot.store';
+import { copilotStore, copilotActions, initCopilotPersistence } from './lib/copilot.store';
 import { initWorkspaceToolsBridge } from './lib/workspace-tools-bridge';
 import { contributionRegistry } from '@/modules';
 
@@ -19,6 +19,17 @@ export default class CopilotModule extends MaestroModule {
   private panelId?: string;
 
   async onload() {
+    // Expose storage API to the store
+    if (typeof window !== 'undefined') {
+      (window as any).copilotModule = {
+        loadData: <T>() => this.loadData<T>(),
+        saveData: (data: unknown) => this.saveData(data),
+      };
+    }
+
+    // Initialize persistence (load saved data and start watching for changes)
+    await initCopilotPersistence();
+
     // Initialize workspace tools bridge (enables main process to call workspace tools)
     this.cleanupBridge = initWorkspaceToolsBridge();
 

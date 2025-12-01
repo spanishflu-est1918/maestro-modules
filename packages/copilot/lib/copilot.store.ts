@@ -1,6 +1,4 @@
-import { proxy, useSnapshot } from 'valtio';
-import { persist } from 'valtio-persist';
-import { IndexedDBStrategy } from 'valtio-persist/indexed-db';
+import { proxy, useSnapshot, subscribe } from 'valtio';
 import { copilotDB, type Conversation } from './copilot-db';
 import type { Message } from 'ai';
 
@@ -24,24 +22,87 @@ interface CopilotState {
 const secureStoreAvailable =
   typeof window !== 'undefined' && typeof window.secureStore?.getOpenRouterKey === 'function';
 
-// Create persisted store - same pattern as profile.store.ts
-const { store: copilotStore } = await persist<CopilotState>(
-  {
-    activeConversationId: null,
-    conversations: [],
-    isConfigured: false,
-    provider: 'claude-code',
-    model: 'sonnet',
-    openRouterKey: null,
-    openRouterModel: 'anthropic/claude-3.5-sonnet',
-  },
-  'maestro-copilot',
-  {
-    storageStrategy: IndexedDBStrategy,
-    debounceTime: 500,
-    omit: ['openRouterKey', 'conversations', 'activeConversationId'],
+// Create store with valtio proxy
+export const copilotStore = proxy<CopilotState>({
+  activeConversationId: null,
+  conversations: [],
+  isConfigured: false,
+  provider: 'claude-code',
+  model: 'sonnet',
+  openRouterKey: null,
+  openRouterModel: 'anthropic/claude-3.5-sonnet',
+});
+
+// Persistence using module storage API
+let saveTimeout: NodeJS.Timeout | undefined;
+
+async function loadPersisted() {
+  if (typeof window === 'undefined' || !window.copilotModule) return;
+  
+  try {
+    const data = await window.copilotModule.loadData<Partial<CopilotState>>();
+    if (data) {
+      if (data.isConfigured !== undefined) copilotStore.isConfigured = data.isConfigured;
+      if (data.provider) copilotStore.provider = data.provider;
+      if (data.model) copilotStore.model = data.model;
+      if (data.openRouterModel) copilotStore.openRouterModel = data.openRouterModel;
+      console.log('[Copilot] Loaded persisted data from module storage');
+    }
+  } catch (err) {
+    console.error('[Copilot] Failed to load persisted data:', err);
   }
-);
+}
+
+async function savePersisted() {
+  if (typeof window === 'undefined' || !window.copilotModule) return;
+  
+  try {
+    await window.copilotModule.saveData({
+      isConfigured: copilotStore.isConfigured,
+      provider: copilotStore.provider,
+      model: copilotStore.model,
+      openRouterModel: copilotStore.openRouterModel,
+    });
+  } catch (err) {
+    console.error('[Copilot] Failed to save persisted data:', err);
+  }
+}
+
+function debouncedSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    void savePersisted();
+  }, 500);
+}
+
+// Subscribe to store changes
+subscribe(copilotStore, () => {
+  debouncedSave();
+});
+
+// Initialize persistence - load data and start watching
+export async function initCopilotPersistence() {
+  await loadPersisted();
+  // Hydrate OpenRouter key from keychain
+  await hydrateOpenRouterKey();
+  // Load conversations
+  await copilotActions.loadConversations();
+}
+
+// Hydrate OpenRouter key from keychain
+async function hydrateOpenRouterKey() {
+  if (!secureStoreAvailable) return;
+  
+  try {
+    const key = await window.secureStore.getOpenRouterKey();
+    if (key) {
+      copilotStore.openRouterKey = key;
+      console.log('[Copilot] Loaded OpenRouter key from keychain');
+    }
+  } catch (err) {
+    console.error('[Copilot] Failed to load OpenRouter key from keychain:', err);
+  }
+}
 
 export const copilotActions = {
 
@@ -102,6 +163,9 @@ export const copilotActions = {
     
     copilotStore.isConfigured = true;
     console.log('[Copilot] Setup complete! isConfigured:', copilotStore.isConfigured);
+    
+    // Force immediate save instead of waiting for debounced save
+    await savePersisted();
   },
 
   resetSetup() {
@@ -149,27 +213,6 @@ export const copilotActions = {
   },
 };
 
-// Hydrate OpenRouter key from keychain on startup
-async function hydrateOpenRouterKey() {
-  if (!secureStoreAvailable) return;
-  
-  try {
-    const key = await window.secureStore.getOpenRouterKey();
-    if (key) {
-      copilotStore.openRouterKey = key;
-      console.log('[Copilot] Loaded OpenRouter key from keychain');
-    }
-  } catch (err) {
-    console.error('[Copilot] Failed to load OpenRouter key from keychain:', err);
-  }
-}
-
-// Initialize
-copilotActions.loadConversations().catch(console.error);
-hydrateOpenRouterKey().catch(console.error);
-
 export function useCopilotStore() {
   return useSnapshot(copilotStore);
 }
-
-export { copilotStore };
