@@ -15,6 +15,7 @@ import TasksModule from './tasks/TasksModule';
 import NotesModule from './notes/NotesModule';
 import TerminalModule from './terminal/TerminalModule';
 import BrowserModule from './browser/BrowserModule';
+import OrchestratorModule from './orchestrator/OrchestratorModule';
 
 /**
  * Load all modules at startup
@@ -48,6 +49,13 @@ export async function initializeModules(): Promise<void> {
     id: 'browser',
     name: 'Browser',
     version: '2.0.0',
+  });
+
+  // Load Orchestrator module
+  await loadModule(OrchestratorModule, {
+    id: 'orchestrator',
+    name: 'Orchestrator',
+    version: '1.0.0',
   });
 
   console.log('[Modules] Built-in modules loaded');
