@@ -5,14 +5,14 @@ import { Message, MessageContent, MessageInput } from '@/components/ai-elements/
 import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/components/ai-elements/tool';
 import { useCopilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
-import { Plus, Terminal } from 'lucide-react';
+import { Plus, Terminal, AlertCircle, RefreshCw } from 'lucide-react';
 import { CHAT_API_URL } from '@/lib/constants';
 
 export function CopilotChat() {
   const { activeConversationId, provider, model, openRouterKey, openRouterModel } = useCopilotStore();
 
   // Setup Vercel AI SDK hook - uses Claude Code or OpenRouter via Hono backend
-  const { messages, input, handleInputChange, handleSubmit, isLoading, setMessages } = useChat({
+  const { messages, input, handleInputChange, handleSubmit, isLoading, error, reload, setMessages } = useChat({
     id: activeConversationId || 'new',
     api: CHAT_API_URL,
     body: { 
@@ -42,13 +42,18 @@ export function CopilotChat() {
     }
   }, [messages]);
 
+  // Determine if error is a connection error
+  const isConnectionError = error?.message?.includes('fetch') || 
+                            error?.message?.includes('Failed to fetch') ||
+                            error?.message?.includes('NetworkError');
+
   return (
     <Conversation className="h-full flex flex-col">
       <div className="flex items-center justify-between p-4 border-b bg-muted/20">
         <div className="flex items-center gap-2">
           <span className="font-medium">Copilot</span>
           <span className="text-xs text-muted-foreground px-2 py-0.5 rounded-full bg-muted">
-            Claude Code
+            {provider === 'claude-code' ? `Claude ${model}` : 'OpenRouter'}
           </span>
         </div>
         <Button variant="ghost" size="icon" onClick={() => copilotActions.createNewConversation()}>
@@ -56,20 +61,44 @@ export function CopilotChat() {
         </Button>
       </div>
 
+      {/* Error banner */}
+      {error && (
+        <div className="mx-4 mt-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-destructive">
+              {isConnectionError ? 'Connection Error' : 'Chat Error'}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {isConnectionError 
+                ? 'Could not connect to the chat API. The server may not be running.'
+                : error.message}
+            </p>
+          </div>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => reload()}
+            className="shrink-0"
+          >
+            <RefreshCw className="w-4 h-4 mr-1" />
+            Retry
+          </Button>
+        </div>
+      )}
+
       <ConversationContent className="flex-1 overflow-y-auto p-4 space-y-6">
-        {messages.length === 0 ? (
+        {messages.length === 0 && !error ? (
           <ConversationEmptyState
             title="How can I help?"
-            description="I have access to your open tabs, notes, and terminal."
+            description={
+              provider === 'claude-code'
+                ? "I'm Claude with access to Read, Write, Edit, and Bash tools."
+                : "I'm here to help with questions and tasks."
+            }
             icon={<Terminal className="w-12 h-12 text-muted-foreground/20" />}
-          >
-            <div className="flex flex-wrap justify-center gap-2 mt-4">
-              <SuggestionChip label="Summarize active tab" onClick={() => { /* set input */ }} />
-              <SuggestionChip label="Search notes for 'project'" onClick={() => { /* set input */ }} />
-              <SuggestionChip label="List open spaces" onClick={() => { /* set input */ }} />
-            </div>
-          </ConversationEmptyState>
-        ) : (
+          />
+        ) : messages.length === 0 && error ? null : (
           messages.map((m) => (
             <Message key={m.id} from={m.role === 'user' ? 'user' : 'assistant'}>
               <MessageContent>
@@ -119,15 +148,3 @@ export function CopilotChat() {
     </Conversation>
   );
 }
-
-function SuggestionChip({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button 
-      onClick={onClick}
-      className="text-xs px-3 py-1.5 rounded-full bg-muted hover:bg-muted/80 transition-colors border border-border"
-    >
-      {label}
-    </button>
-  );
-}
-
