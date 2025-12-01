@@ -9,9 +9,11 @@ import type {
   StepTypeDefinition, 
   StepExecutor,
   StepExecutionContext,
-  StepExecutionResult,
 } from './types';
 import type { DockerStepConfig, TerminalStepConfig } from '@/types';
+import { workspaceActions } from '@/stores/workspace.store';
+import { windowsActions } from '@/stores/windows.store';
+import { contributionRegistry } from '@/lib/maestro-sdk/ContributionRegistry';
 
 // =============================================================================
 // Docker Step
@@ -92,6 +94,15 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
   emit({ type: 'step-started', stepId: step.id });
   
   try {
+    // Check if Terminal module is available
+    const terminalTabType = contributionRegistry.getTab('terminal');
+    if (!terminalTabType) {
+      return { 
+        success: false, 
+        error: 'Terminal step requires the Terminal module to be installed' 
+      };
+    }
+    
     if (!config.command) {
       return { success: false, error: 'Command is required' };
     }
@@ -104,16 +115,22 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
       cwd = repoPath;
     }
     
-    // Open terminal with command
-    const terminalId = await window.maestro.orchestrator.openTerminal({
-      spaceId,
-      command: config.command,
-      cwd,
-      name: config.name || step.name,
+    // Create terminal tab with initial command
+    const tab = workspaceActions.openTab(spaceId, 'terminal', config.name || step.name, {
+      terminalState: {
+        buffer: '',
+        workingDir: cwd || null,
+        scrollPosition: 0,
+        theme: 'termius-dark' as const,
+        initialCommand: config.command,
+      },
     });
     
-    emit({ type: 'step-completed', stepId: step.id, terminalId });
-    return { success: true, terminalId };
+    // Open the terminal in a floating window so user can see it
+    windowsActions.openWindow(tab.id, 'floating');
+    
+    emit({ type: 'step-completed', stepId: step.id, terminalId: tab.id });
+    return { success: true, terminalId: tab.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     emit({ type: 'step-failed', stepId: step.id, error: message });
@@ -131,6 +148,15 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
   emit({ type: 'step-started', stepId: step.id });
   
   try {
+    // Check if Terminal module is available
+    const terminalTabType = contributionRegistry.getTab('terminal');
+    if (!terminalTabType) {
+      return { 
+        success: false, 
+        error: 'Interactive terminal step requires the Terminal module to be installed' 
+      };
+    }
+    
     if (!config.command) {
       return { success: false, error: 'Command is required' };
     }
@@ -143,20 +169,26 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
       cwd = repoPath;
     }
     
-    // Open terminal with command
-    const terminalId = await window.maestro.orchestrator.openTerminal({
-      spaceId,
-      command: config.command,
-      cwd,
-      name: config.name || step.name,
+    // Create terminal tab with initial command
+    const tab = workspaceActions.openTab(spaceId, 'terminal', config.name || step.name, {
+      terminalState: {
+        buffer: '',
+        workingDir: cwd || null,
+        scrollPosition: 0,
+        theme: 'termius-dark' as const,
+        initialCommand: config.command,
+      },
     });
+    
+    // Open the terminal in a floating window so user can interact
+    windowsActions.openWindow(tab.id, 'floating');
     
     // Signal that we need user interaction
     emit({ type: 'paused', stepId: step.id, reason: 'interactive' });
     
     return { 
       success: true, 
-      terminalId,
+      terminalId: tab.id,
       pauseForInteraction: true,
     };
   } catch (error) {
