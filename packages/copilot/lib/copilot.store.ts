@@ -5,7 +5,6 @@ import type { Message } from 'ai';
 export type CopilotProvider = 'claude-code' | 'openrouter';
 
 interface CopilotState {
-  isOpen: boolean;
   activeConversationId: string | null;
   conversations: Conversation[];
   /** Whether the user has completed initial setup */
@@ -21,7 +20,6 @@ interface CopilotState {
 }
 
 export const copilotStore = proxy<CopilotState>({
-  isOpen: false,
   activeConversationId: null,
   conversations: [],
   isConfigured: localStorage.getItem('maestro_copilot_configured') === 'true',
@@ -32,9 +30,6 @@ export const copilotStore = proxy<CopilotState>({
 });
 
 export const copilotActions = {
-  toggleSidebar() {
-    copilotStore.isOpen = !copilotStore.isOpen;
-  },
 
   setProvider(provider: CopilotProvider) {
     copilotStore.provider = provider;

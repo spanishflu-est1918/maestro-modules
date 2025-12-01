@@ -132,7 +132,7 @@ export function CopilotChat() {
       <div className="p-4 border-t bg-background/50 backdrop-blur-sm">
         <form onSubmit={handleSubmit} className="relative">
           <Textarea 
-            value={input} 
+            value={input ?? ''} 
             onChange={handleInputChange}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -150,7 +150,7 @@ export function CopilotChat() {
           <Button 
             type="submit" 
             size="icon" 
-            disabled={isLoading || !input.trim()}
+            disabled={isLoading || !input?.trim()}
             className="absolute right-2 bottom-2 h-8 w-8"
           >
             <Send className="w-4 h-4" /> 

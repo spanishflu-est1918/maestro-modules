@@ -9,32 +9,37 @@
  */
 
 import { MaestroModule } from '@/lib/maestro-sdk';
-import { CopilotSidebar } from './components/CopilotSidebar';
-import { copilotStore, copilotActions } from './lib/copilot.store';
+import { CopilotPanel } from './components/CopilotPanel';
+import { copilotActions } from './lib/copilot.store';
 import { initWorkspaceToolsBridge } from './lib/workspace-tools-bridge';
+import { contributionRegistry } from '@/modules';
 
 export default class CopilotModule extends MaestroModule {
   private cleanupBridge?: () => void;
+  private panelId?: string;
 
   async onload() {
     // Initialize workspace tools bridge (enables main process to call workspace tools)
     this.cleanupBridge = initWorkspaceToolsBridge();
 
-    // Register the sidebar as an overlay
-    this.registerOverlay({
-      id: 'sidebar',
-      component: CopilotSidebar,
-      order: 100,
+    // Register as a sidebar panel
+    this.panelId = this.registerSidebarPanel({
+      id: 'copilot',
+      title: 'Copilot',
+      icon: 'MessageSquare',
+      component: CopilotPanel,
+      order: 10,
     });
 
-    // Register floating nav item
+    // Register floating nav item to toggle the sidebar panel
     this.registerFloatingNavItem({
       id: 'copilot',
       icon: 'MessageSquare',
       tooltip: 'Copilot (⌘⇧.)',
       order: 50,
-      onClick: () => copilotActions.toggleSidebar(),
-      isActive: () => copilotStore.isOpen,
+      onClick: () => this.toggleSidebar(this.panelId),
+      isActive: () => contributionRegistry.state.sidebarOpen && 
+                      contributionRegistry.state.activeSidebarPanel === this.panelId,
     });
 
     // Register toggle command
@@ -42,7 +47,7 @@ export default class CopilotModule extends MaestroModule {
       id: 'toggle-copilot',
       name: 'Toggle Copilot',
       shortcut: 'Cmd+Shift+.',
-      callback: () => copilotActions.toggleSidebar(),
+      callback: () => this.toggleSidebar(this.panelId),
     });
 
     // Register new conversation command (only available when sidebar is open)
@@ -50,7 +55,7 @@ export default class CopilotModule extends MaestroModule {
       id: 'new-copilot-conversation',
       name: 'New Copilot Conversation',
       shortcut: 'Cmd+Shift+N',
-      checkCallback: () => copilotStore.isOpen,
+      checkCallback: () => contributionRegistry.state.sidebarOpen,
       callback: async () => {
         await copilotActions.createNewConversation();
       },

@@ -9,7 +9,7 @@
 export { default as CopilotModule } from './CopilotModule';
 
 // Components (for direct imports if needed)
-export { CopilotSidebar } from './components/CopilotSidebar';
+export { CopilotPanel } from './components/CopilotPanel';
 export { CopilotChat } from './components/CopilotChat';
 export { CopilotSettingsModal } from './components/CopilotSettingsModal';
 export { CopilotSetupDrawer } from './components/CopilotSetupDrawer';
