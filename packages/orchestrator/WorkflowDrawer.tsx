@@ -8,7 +8,7 @@
  * - edit-step: Configure step details
  */
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, createContext, useContext } from 'react';
 import {
   FamilyDrawerRoot,
   FamilyDrawerTrigger,
@@ -27,6 +27,10 @@ import { useWorkflow } from './hooks/useWorkflow';
 import type { WorkflowStep, DockerStepConfig, TerminalStepConfig } from '@/types';
 import { getAllStepTypes } from './step-registry';
 
+// Context to pass spaceId to view components without recreating render functions
+const WorkflowDrawerContext = createContext<string>('');
+const useWorkflowDrawerContext = () => useContext(WorkflowDrawerContext);
+
 interface WorkflowDrawerProps {
   spaceId: string;
   open: boolean;
@@ -37,7 +41,8 @@ interface WorkflowDrawerProps {
 // Step List View
 // =============================================================================
 
-function StepListView({ spaceId }: { spaceId: string }) {
+function StepListView() {
+  const spaceId = useWorkflowDrawerContext();
   const { setView } = useFamilyDrawer();
   const { getWorkflow, removeStep } = useWorkflow();
   const steps = getWorkflow(spaceId);
@@ -125,7 +130,7 @@ function StepListView({ spaceId }: { spaceId: string }) {
 // Add Step View
 // =============================================================================
 
-function AddStepView({ spaceId }: { spaceId: string }) {
+function AddStepView() {
   const { setView } = useFamilyDrawer();
   const stepTypes = getAllStepTypes();
   
@@ -187,7 +192,8 @@ function AddStepView({ spaceId }: { spaceId: string }) {
 // Edit Step View
 // =============================================================================
 
-function EditStepView({ spaceId }: { spaceId: string }) {
+function EditStepView() {
+  const spaceId = useWorkflowDrawerContext();
   const { setView } = useFamilyDrawer();
   const { getWorkflow, addStep, updateStep } = useWorkflow();
   const steps = getWorkflow(spaceId);
@@ -435,28 +441,31 @@ function getDefaultName(type: string): string {
 // Main Drawer Component
 // =============================================================================
 
+// Static views object - components get spaceId from context
+const VIEWS = {
+  list: StepListView,
+  'add-step': AddStepView,
+  'edit-step': EditStepView,
+};
+
 export function WorkflowDrawer({ spaceId, open, onOpenChange }: WorkflowDrawerProps) {
-  const views = {
-    list: () => <StepListView spaceId={spaceId} />,
-    'add-step': () => <AddStepView spaceId={spaceId} />,
-    'edit-step': () => <EditStepView spaceId={spaceId} />,
-  };
-  
   return (
-    <FamilyDrawerRoot
-      views={views}
-      defaultView="list"
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <FamilyDrawerContent>
-        <FamilyDrawerAnimatedWrapper>
-          <FamilyDrawerAnimatedContent>
-            <FamilyDrawerViewContent />
-          </FamilyDrawerAnimatedContent>
-        </FamilyDrawerAnimatedWrapper>
-      </FamilyDrawerContent>
-    </FamilyDrawerRoot>
+    <WorkflowDrawerContext.Provider value={spaceId}>
+      <FamilyDrawerRoot
+        views={VIEWS}
+        defaultView="list"
+        open={open}
+        onOpenChange={onOpenChange}
+      >
+        <FamilyDrawerContent>
+          <FamilyDrawerAnimatedWrapper>
+            <FamilyDrawerAnimatedContent>
+              <FamilyDrawerViewContent />
+            </FamilyDrawerAnimatedContent>
+          </FamilyDrawerAnimatedWrapper>
+        </FamilyDrawerContent>
+      </FamilyDrawerRoot>
+    </WorkflowDrawerContext.Provider>
   );
 }
 
