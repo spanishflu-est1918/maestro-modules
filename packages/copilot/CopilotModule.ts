@@ -27,6 +27,16 @@ export default class CopilotModule extends MaestroModule {
       order: 100,
     });
 
+    // Register floating nav item
+    this.registerFloatingNavItem({
+      id: 'copilot',
+      icon: 'MessageSquare',
+      tooltip: 'Copilot (⌘⇧.)',
+      order: 50,
+      onClick: () => copilotActions.toggleSidebar(),
+      isActive: () => copilotStore.isOpen,
+    });
+
     // Register toggle command
     this.addCommand({
       id: 'toggle-copilot',
