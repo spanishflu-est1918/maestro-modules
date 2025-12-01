@@ -8,7 +8,7 @@
  * - edit-step: Configure step details
  */
 
-import React, { useState, useMemo, createContext, useContext } from 'react';
+import React, { useState, useMemo, createContext, useContext, useEffect } from 'react';
 import {
   FamilyDrawerRoot,
   FamilyDrawerTrigger,
@@ -55,11 +55,23 @@ function StepListView() {
       default: return <Settings2 className="w-4 h-4" />;
     }
   };
+
+  // Get the onOpenChange from context to close drawer
+  const handleDone = () => {
+    // Dispatch a custom event to close the drawer
+    window.dispatchEvent(new CustomEvent('workflow-drawer:close'));
+  };
   
   return (
     <div className="p-4">
       <header className="flex items-center justify-between mb-4 pb-3 border-b border-border">
         <h2 className="text-lg font-semibold">Workflow</h2>
+        <button
+          onClick={handleDone}
+          className="px-3 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-lg hover:bg-primary/90 transition-colors"
+        >
+          Done
+        </button>
       </header>
       
       {steps.length === 0 ? (
@@ -449,6 +461,13 @@ const VIEWS = {
 };
 
 export function WorkflowDrawer({ spaceId, open, onOpenChange }: WorkflowDrawerProps) {
+  // Listen for close event from Done button
+  useEffect(() => {
+    const handleClose = () => onOpenChange(false);
+    window.addEventListener('workflow-drawer:close', handleClose);
+    return () => window.removeEventListener('workflow-drawer:close', handleClose);
+  }, [onOpenChange]);
+
   return (
     <WorkflowDrawerContext.Provider value={spaceId}>
       <FamilyDrawerRoot
