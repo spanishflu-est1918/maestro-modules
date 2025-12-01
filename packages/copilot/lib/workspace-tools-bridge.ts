@@ -3,21 +3,31 @@
  * 
  * Listens for tool execution requests from main process
  * and executes them using client-side store access.
+ * 
+ * Note: Store imports are lazy to avoid top-level await issues.
  */
 
-import { getWorkspaceStore } from '@/stores/workspace.store';
-import { getSpacesStore } from '@/stores/spaces.store';
-import { notesStore } from '@/stores/notes.store';
+// Lazy store accessors - import only when needed
+const getWorkspace = async () => {
+  const { getWorkspaceStore } = await import('@/stores/workspace.store');
+  return getWorkspaceStore();
+};
 
-// Helper to get current store values
-const getWorkspace = () => getWorkspaceStore();
-const getSpaces = () => getSpacesStore().spaces; // .spaces is the array
+const getSpaces = async () => {
+  const { getSpacesStore } = await import('@/stores/spaces.store');
+  return getSpacesStore().spaces;
+};
 
-// Tool implementations with direct store access
+const getNotes = async () => {
+  const { notesStore } = await import('@/stores/notes.store');
+  return notesStore;
+};
+
+// Tool implementations with lazy store access
 const toolImplementations: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
   get_workspace_summary: async () => {
-    const workspace = getWorkspace();
-    const spaces = getSpaces();
+    const workspace = await getWorkspace();
+    const spaces = await getSpaces();
     return spaces.map(s => ({
       id: s.id,
       name: s.name,
@@ -29,7 +39,8 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
   },
 
   get_active_tab: async () => {
-    const workspace = getWorkspace();
+    const workspace = await getWorkspace();
+    const notesStore = await getNotes();
     const activeTabId = workspace.activeTabId;
     if (!activeTabId) return { error: 'No active tab' };
 
@@ -37,7 +48,7 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
     if (!tab) return { error: 'Tab not found' };
 
     if (tab.type === 'note') {
-      const noteId = tab.data?.noteId;
+      const noteId = (tab as { data?: { noteId?: string } }).data?.noteId;
       if (!noteId) return { error: 'Note ID missing from tab' };
       
       const note = notesStore.notes[noteId];
@@ -50,7 +61,7 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
       return { 
         type: 'browser', 
         title: tab.title, 
-        url: tab.url,
+        url: (tab as { url?: string }).url,
       };
     }
 
@@ -58,6 +69,7 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
   },
 
   search_notes: async (args) => {
+    const notesStore = await getNotes();
     const query = (args.query as string) || '';
     const notes = Object.values(notesStore.notes);
     const lowerQuery = query.toLowerCase();
@@ -75,8 +87,8 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
   },
 
   list_spaces: async () => {
-    const workspace = getWorkspace();
-    const spaces = getSpaces();
+    const workspace = await getWorkspace();
+    const spaces = await getSpaces();
     return spaces.map(s => ({
       id: s.id,
       name: s.name,
@@ -86,6 +98,7 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
   },
 
   get_note: async (args) => {
+    const notesStore = await getNotes();
     const noteId = args.noteId as string;
     if (!noteId) return { error: 'noteId required' };
     
