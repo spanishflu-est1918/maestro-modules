@@ -58,8 +58,8 @@ export default class CopilotModule extends MaestroModule {
     this.cleanupBridge?.();
 
     // Close sidebar if open when module unloads
-    if (copilotStore.isOpen) {
-      copilotActions.toggleSidebar();
+    if (contributionRegistry.state.sidebarOpen) {
+      contributionRegistry.closeSidebar();
     }
     console.log('[CopilotModule] Unloaded');
   }
