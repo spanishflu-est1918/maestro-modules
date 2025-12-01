@@ -1,20 +1,77 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback, memo } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { Conversation, ConversationContent, ConversationEmptyState } from '@/components/ai-elements/conversation';
 import { Message, MessageContent } from '@/components/ai-elements/message';
 import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/components/ai-elements/tool';
-import { useCopilotStore, copilotActions } from '../lib/copilot.store';
+import { copilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Terminal, AlertCircle, RefreshCw, Send } from 'lucide-react';
 import { CHAT_API_URL } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
+/**
+ * Isolated chat input component to prevent re-renders from affecting input state
+ */
+const ChatInput = memo(function ChatInput({ 
+  onSubmit, 
+  isLoading 
+}: { 
+  onSubmit: (message: string) => void;
+  isLoading: boolean;
+}) {
+  const [input, setInput] = useState('');
+
+  const handleSubmit = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+    if (input.trim() && !isLoading) {
+      onSubmit(input);
+      setInput('');
+    }
+  }, [input, isLoading, onSubmit]);
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit(e as unknown as React.FormEvent);
+    }
+  }, [handleSubmit]);
+
+  return (
+    <form onSubmit={handleSubmit} className="relative">
+      <Textarea 
+        value={input} 
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Ask about your workspace..."
+        className={cn(
+          "pr-12 min-h-[50px] max-h-[200px] resize-none",
+          "bg-muted/50 border-border/50 focus:border-primary/50"
+        )}
+        rows={1}
+      />
+      <Button 
+        type="submit" 
+        size="icon" 
+        disabled={isLoading || !input.trim()}
+        className="absolute right-2 bottom-2 h-8 w-8"
+      >
+        <Send className="w-4 h-4" /> 
+      </Button>
+    </form>
+  );
+});
+
 export function CopilotChat() {
-  const { activeConversationId, provider, model, openRouterKey, openRouterModel } = useCopilotStore();
+  // Read store values once - don't use reactive hook to avoid re-renders
+  const activeConversationId = copilotStore.activeConversationId;
+  const provider = copilotStore.provider;
+  const model = copilotStore.model;
+  const openRouterKey = copilotStore.openRouterKey;
+  const openRouterModel = copilotStore.openRouterModel;
 
   // Setup Vercel AI SDK hook - uses Claude Code or OpenRouter via Hono backend
-  const { messages, input, handleInputChange, handleSubmit, isLoading, error, reload, setMessages } = useChat({
+  const { messages, append, isLoading, error, reload, setMessages } = useChat({
     id: activeConversationId || 'new',
     api: CHAT_API_URL,
     body: { 
@@ -26,6 +83,11 @@ export function CopilotChat() {
     initialMessages: [],
   });
 
+  // Handler for the isolated input component
+  const handleSendMessage = useCallback((message: string) => {
+    append({ role: 'user', content: message });
+  }, [append]);
+
   // Load conversation history when ID changes
   useEffect(() => {
     if (activeConversationId) {
@@ -34,7 +96,7 @@ export function CopilotChat() {
     } else {
       setMessages([]);
     }
-  }, [activeConversationId]);
+  }, [activeConversationId, setMessages]);
 
   // Save messages to DB as they come in
   useEffect(() => {
@@ -130,32 +192,7 @@ export function CopilotChat() {
       </ConversationContent>
       
       <div className="p-4 border-t bg-background/50 backdrop-blur-sm">
-        <form onSubmit={handleSubmit} className="relative">
-          <Textarea 
-            value={input ?? ''} 
-            onChange={handleInputChange}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmit(e as unknown as React.FormEvent);
-              }
-            }}
-            placeholder="Ask about your workspace..."
-            className={cn(
-              "pr-12 min-h-[50px] max-h-[200px] resize-none",
-              "bg-muted/50 border-border/50 focus:border-primary/50"
-            )}
-            rows={1}
-          />
-          <Button 
-            type="submit" 
-            size="icon" 
-            disabled={isLoading || !input?.trim()}
-            className="absolute right-2 bottom-2 h-8 w-8"
-          >
-            <Send className="w-4 h-4" /> 
-          </Button>
-        </form>
+        <ChatInput onSubmit={handleSendMessage} isLoading={isLoading} />
       </div>
     </Conversation>
   );
