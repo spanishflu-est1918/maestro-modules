@@ -11,7 +11,7 @@ import { notesStore } from '@/stores/notes.store';
 
 // Helper to get current store values
 const getWorkspace = () => getWorkspaceStore();
-const getSpaces = () => getSpacesStore();
+const getSpaces = () => getSpacesStore().spaces; // .spaces is the array
 
 // Tool implementations with direct store access
 const toolImplementations: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
