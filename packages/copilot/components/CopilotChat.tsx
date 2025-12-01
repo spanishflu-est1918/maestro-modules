@@ -7,7 +7,11 @@ import { copilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Terminal, AlertCircle, RefreshCw, Send } from 'lucide-react';
-import { CHAT_API_URL } from '@/lib/constants';
+import { REMOTE_SERVER_PORT } from '@/lib/constants';
+
+// Build the API URL - using explicit string to avoid any build-time issues
+const CHAT_API_URL = `http://localhost:${REMOTE_SERVER_PORT}/api/chat`;
+console.log('[CopilotChat] Using API URL:', CHAT_API_URL);
 import { cn } from '@/lib/utils';
 
 /**
