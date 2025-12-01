@@ -45,6 +45,11 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     repoPath: space?.connectedRepo?.path,
   });
 
+  // Don't render if no workflow configured
+  if (workflow.length === 0) {
+    return null;
+  }
+
   // Auto-open popover when workflow starts running
   useEffect(() => {
     if (state.status === 'running' || state.status === 'paused') {
