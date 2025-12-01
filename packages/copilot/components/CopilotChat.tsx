@@ -14,6 +14,7 @@ import {
   ToolInput,
   ToolOutput,
 } from '@/components/ai-elements/tool';
+import { Streamdown } from 'streamdown';
 import { useCopilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -209,9 +210,7 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
                 {m.parts?.map((part, idx) => {
                   if (part.type === 'text') {
                     return (
-                      <div key={idx} className="whitespace-pre-wrap">
-                        {part.text}
-                      </div>
+                      <Streamdown key={idx}>{part.text}</Streamdown>
                     );
                   }
                   if (part.type.startsWith('tool-')) {
