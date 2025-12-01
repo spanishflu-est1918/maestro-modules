@@ -11,7 +11,6 @@ export { default as CopilotModule } from './CopilotModule';
 // Components (for direct imports if needed)
 export { CopilotPanel } from './components/CopilotPanel';
 export { CopilotChat } from './components/CopilotChat';
-export { CopilotSettingsModal } from './components/CopilotSettingsModal';
 export { CopilotSetupDrawer } from './components/CopilotSetupDrawer';
 export { HistoryDrawer } from './components/HistoryDrawer';
 

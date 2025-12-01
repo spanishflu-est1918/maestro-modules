@@ -51,13 +51,19 @@ export const copilotActions = {
     localStorage.setItem('maestro_copilot_openrouter_model', model);
   },
 
-  completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string }) {
+  completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
     copilotStore.provider = provider;
     localStorage.setItem('maestro_copilot_provider', provider);
     
-    if (provider === 'openrouter' && options?.openRouterKey) {
-      copilotStore.openRouterKey = options.openRouterKey;
-      localStorage.setItem('maestro_copilot_openrouter_key', options.openRouterKey);
+    if (provider === 'openrouter') {
+      if (options?.openRouterKey) {
+        copilotStore.openRouterKey = options.openRouterKey;
+        localStorage.setItem('maestro_copilot_openrouter_key', options.openRouterKey);
+      }
+      if (options?.openRouterModel) {
+        copilotStore.openRouterModel = options.openRouterModel;
+        localStorage.setItem('maestro_copilot_openrouter_model', options.openRouterModel);
+      }
     }
     
     copilotStore.isConfigured = true;

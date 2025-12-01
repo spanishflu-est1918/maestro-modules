@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo, useMemo } from 'react';
+import { useEffect, useState, useCallback, memo, useMemo, useRef } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import {
@@ -14,11 +14,12 @@ import {
   ToolInput,
   ToolOutput,
 } from '@/components/ai-elements/tool';
-import { copilotStore, copilotActions } from '../lib/copilot.store';
+import { useCopilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Terminal, AlertCircle, RefreshCw, Send, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useWorkspaceContext, contextToSystemPrompt } from '@/hooks/useWorkspaceContext';
 
 /**
  * Isolated chat input component to prevent re-renders from affecting input state
@@ -82,23 +83,32 @@ const ChatInput = memo(function ChatInput({
  * Inner chat component - only rendered when apiUrl is available
  */
 function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
-  // Read store values once - don't use reactive hook to avoid re-renders
-  const activeConversationId = copilotStore.activeConversationId;
-  const provider = copilotStore.provider;
-  const model = copilotStore.model;
-  const openRouterKey = copilotStore.openRouterKey;
-  const openRouterModel = copilotStore.openRouterModel;
+  // Use reactive hook to ensure transport updates when settings change
+  const { activeConversationId, provider, model, openRouterKey, openRouterModel } =
+    useCopilotStore();
 
-  // Create transport for AI SDK v6
+  // Get reactive workspace context - updates in real-time as stores change
+  const workspaceContext = useWorkspaceContext();
+
+  // Use ref to always have latest context without recreating transport
+  const contextRef = useRef(workspaceContext);
+  contextRef.current = workspaceContext;
+
+  // Create transport for AI SDK v6 with workspace context
   const transport = useMemo(() => {
     return new DefaultChatTransport({
       api: apiUrl,
-      body: {
+      // Body is sent with every request - includes live workspace context
+      body: () => ({
         provider,
         model,
         openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
         openRouterModel: provider === 'openrouter' ? openRouterModel : undefined,
-      },
+        // Include workspace context as JSON
+        workspaceContext: contextRef.current,
+        // Also include as system prompt text for convenience
+        systemContext: contextToSystemPrompt(contextRef.current),
+      }),
     });
   }, [apiUrl, provider, model, openRouterKey, openRouterModel]);
 
@@ -107,6 +117,7 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
     id: activeConversationId || 'new',
     transport,
     initialMessages: [],
+    maxSteps: 5,
   });
 
   // Derive loading state from status (v6 uses status instead of isLoading)

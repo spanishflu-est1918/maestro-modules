@@ -10,7 +10,7 @@
 
 import { MaestroModule } from '@/lib/maestro-sdk';
 import { CopilotPanel } from './components/CopilotPanel';
-import { copilotActions } from './lib/copilot.store';
+import { copilotStore, copilotActions } from './lib/copilot.store';
 import { initWorkspaceToolsBridge } from './lib/workspace-tools-bridge';
 import { contributionRegistry } from '@/modules';
 
@@ -48,6 +48,20 @@ export default class CopilotModule extends MaestroModule {
       callback: async () => {
         await copilotActions.createNewConversation();
       },
+    });
+
+    // Register context provider - exposes Copilot state to workspace context
+    this.registerContextProvider({
+      id: 'state',
+      name: 'Copilot State',
+      getContext: () => ({
+        isConfigured: copilotStore.isConfigured,
+        provider: copilotStore.provider,
+        model: copilotStore.model,
+        hasActiveConversation: !!copilotStore.activeConversationId,
+        conversationCount: copilotStore.conversations.length,
+      }),
+      priority: 50,
     });
 
     console.log('[CopilotModule] Loaded');
