@@ -8,7 +8,7 @@
  * Uses FamilyDrawer for smooth, app-like drawer experience.
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   FamilyDrawerRoot,
   FamilyDrawerPortal,
@@ -78,7 +78,10 @@ interface CopilotSetupDrawerProps {
 }
 
 export function CopilotSetupDrawer({ open, onOpenChange, onComplete }: CopilotSetupDrawerProps) {
-  const { isConfigured, provider } = useCopilotStore();
+  const { isConfigured, provider, openRouterKey } = useCopilotStore();
+  
+  // Keep API key in ref at parent level so it persists across view changes
+  const tempApiKeyRef = useRef(openRouterKey || '');
 
   const defaultView = useMemo(() => {
     if (!isConfigured) return 'choose';
@@ -93,7 +96,7 @@ export function CopilotSetupDrawer({ open, onOpenChange, onComplete }: CopilotSe
         <FamilyDrawerContent>
           <FamilyDrawerAnimatedWrapper>
             <FamilyDrawerAnimatedContent>
-              <SetupViews onComplete={onComplete} />
+              <SetupViews onComplete={onComplete} tempApiKeyRef={tempApiKeyRef} />
             </FamilyDrawerAnimatedContent>
           </FamilyDrawerAnimatedWrapper>
         </FamilyDrawerContent>
@@ -102,18 +105,30 @@ export function CopilotSetupDrawer({ open, onOpenChange, onComplete }: CopilotSe
   );
 }
 
-function SetupViews({ onComplete }: { onComplete: () => void }) {
+function SetupViews({ onComplete, tempApiKeyRef }: { onComplete: () => void; tempApiKeyRef: React.MutableRefObject<string> }) {
   const { view, setView } = useFamilyDrawer();
-  const { openRouterKey, openRouterModel } = useCopilotStore();
-  const [tempApiKey, setTempApiKey] = useState(openRouterKey || '');
+  const { openRouterModel } = useCopilotStore();
+  
+  const getTempApiKey = () => tempApiKeyRef.current;
+  const setTempApiKey = (key: string) => {
+    tempApiKeyRef.current = key;
+  };
 
   if (view === 'openrouter-key') {
     return (
       <OpenRouterKeyView
-        initialKey={tempApiKey}
-        onComplete={(key) => {
-          setTempApiKey(key);
-          setView('openrouter-model');
+        initialKey={getTempApiKey()}
+        onComplete={async (key) => {
+          try {
+            console.log('[SetupViews] Saving key immediately, length:', key.length);
+            // Save key to keychain RIGHT NOW, before navigating
+            await copilotActions.setOpenRouterKey(key);
+            setTempApiKey(key);
+            setView('openrouter-model');
+          } catch (err) {
+            console.error('[SetupViews] Failed to save key:', err);
+            alert('Failed to save API key: ' + (err instanceof Error ? err.message : String(err)));
+          }
         }}
         onBack={() => setView('choose')}
       />
@@ -123,14 +138,23 @@ function SetupViews({ onComplete }: { onComplete: () => void }) {
   if (view === 'openrouter-model') {
     return (
       <OpenRouterModelView
-        apiKey={tempApiKey}
+        apiKey={getTempApiKey()}
         initialModel={openRouterModel}
-        onComplete={(model) => {
-          copilotActions.completeSetup('openrouter', {
-            openRouterKey: tempApiKey,
-            openRouterModel: model,
-          });
-          onComplete();
+        onComplete={async (model) => {
+          try {
+            const apiKey = getTempApiKey();
+            console.log('[CopilotSetupDrawer] Starting setup with model:', model);
+            console.log('[CopilotSetupDrawer] tempApiKey:', apiKey ? `present (length: ${apiKey.length})` : 'MISSING!');
+            await copilotActions.completeSetup('openrouter', {
+              openRouterKey: apiKey,
+              openRouterModel: model,
+            });
+            console.log('[CopilotSetupDrawer] Setup completed successfully');
+            onComplete();
+          } catch (err) {
+            console.error('[CopilotSetupDrawer] Setup failed:', err);
+            alert('Failed to save settings: ' + (err instanceof Error ? err.message : String(err)));
+          }
         }}
         onBack={() => setView('openrouter-key')}
       />
@@ -149,8 +173,8 @@ function ChooseProviderView({
   onComplete: () => void;
   onSelectOpenRouter: () => void;
 }) {
-  const handleSelectClaudeCode = () => {
-    copilotActions.completeSetup('claude-code');
+  const handleSelectClaudeCode = async () => {
+    await copilotActions.completeSetup('claude-code');
     onComplete();
   };
 
@@ -199,7 +223,7 @@ function OpenRouterKeyView({
   onBack 
 }: { 
   initialKey: string;
-  onComplete: (key: string) => void; 
+  onComplete: (key: string) => Promise<void>; 
   onBack: () => void 
 }) {
   const [apiKey, setApiKey] = useState(initialKey);
@@ -226,7 +250,7 @@ function OpenRouterKeyView({
           </div>
         }
         title="OpenRouter API Key"
-        description="Your key is stored locally, never shared"
+        description="Stored securely in your OS keychain, never shared"
       />
 
       <div className="space-y-3">
@@ -267,7 +291,7 @@ function OpenRouterModelView({
 }: {
   apiKey: string;
   initialModel?: string;
-  onComplete: (model: string) => void;
+  onComplete: (model: string) => Promise<void>;
   onBack: () => void;
 }) {
   const [models, setModels] = useState<OpenRouterModel[]>([]);
@@ -275,6 +299,10 @@ function OpenRouterModelView({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedModel, setSelectedModel] = useState<string | null>(initialModel || null);
+  
+  // Import store and drawer context at the top
+  const copilotStore = useCopilotStore();
+  const { onOpenChange } = useFamilyDrawer();
 
   // Fetch models from OpenRouter
   useEffect(() => {
@@ -340,24 +368,21 @@ function OpenRouterModelView({
     setSelectedModel(modelId);
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     if (selectedModel) {
-      onComplete(selectedModel);
+      await onComplete(selectedModel);
     }
   };
 
-  // Get display name for a model
   const getModelName = (model: OpenRouterModel) => {
     // Use name if available, otherwise format the ID
     return model.name || model.id.split('/').pop() || model.id;
   };
 
-  // Get provider from model ID
   const getProvider = (modelId: string) => {
     return modelId.split('/')[0] || 'unknown';
   };
 
-  // Get tier icon based on model
   const getTierIcon = (modelId: string) => {
     if (modelId.includes('gpt-4o-mini') || modelId.includes('flash') || modelId.includes('haiku')) {
       return <Zap className="w-3 h-3 text-emerald-400" />;

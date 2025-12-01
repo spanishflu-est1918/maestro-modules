@@ -95,12 +95,11 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
     () => ({
       provider,
       model,
-      openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
       openRouterModel: provider === 'openrouter' ? openRouterModel : undefined,
       workspaceContext,
       systemContext: contextToSystemPrompt(workspaceContext),
     }),
-    [model, openRouterKey, openRouterModel, provider, workspaceContext]
+    [model, openRouterModel, provider, workspaceContext]
   );
 
   // Create transport for AI SDK v6 with workspace context

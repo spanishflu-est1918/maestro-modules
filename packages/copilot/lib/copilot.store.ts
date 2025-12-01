@@ -1,4 +1,6 @@
 import { proxy, useSnapshot } from 'valtio';
+import { persist } from 'valtio-persist';
+import { IndexedDBStrategy } from 'valtio-persist/indexed-db';
 import { copilotDB, type Conversation } from './copilot-db';
 import type { Message } from 'ai';
 
@@ -13,66 +15,104 @@ interface CopilotState {
   provider: CopilotProvider;
   /** Model to use: opus, sonnet, or haiku (for claude-code) */
   model: 'opus' | 'sonnet' | 'haiku';
-  /** OpenRouter API key */
+  /** OpenRouter API key - NOT persisted here, stored in keychain */
   openRouterKey: string | null;
   /** OpenRouter model (e.g., 'anthropic/claude-3.5-sonnet') */
   openRouterModel: string;
 }
 
-export const copilotStore = proxy<CopilotState>({
-  activeConversationId: null,
-  conversations: [],
-  isConfigured: localStorage.getItem('maestro_copilot_configured') === 'true',
-  provider: (localStorage.getItem('maestro_copilot_provider') as CopilotProvider) || 'claude-code',
-  model: (localStorage.getItem('maestro_copilot_model') as 'opus' | 'sonnet' | 'haiku') || 'sonnet',
-  openRouterKey: localStorage.getItem('maestro_copilot_openrouter_key'),
-  openRouterModel: localStorage.getItem('maestro_copilot_openrouter_model') || 'anthropic/claude-3.5-sonnet',
-});
+const secureStoreAvailable =
+  typeof window !== 'undefined' && typeof window.secureStore?.getOpenRouterKey === 'function';
+
+// Create persisted store - same pattern as profile.store.ts
+const { store: copilotStore } = await persist<CopilotState>(
+  {
+    activeConversationId: null,
+    conversations: [],
+    isConfigured: false,
+    provider: 'claude-code',
+    model: 'sonnet',
+    openRouterKey: null,
+    openRouterModel: 'anthropic/claude-3.5-sonnet',
+  },
+  'maestro-copilot',
+  {
+    storageStrategy: IndexedDBStrategy,
+    debounceTime: 500,
+    omit: ['openRouterKey', 'conversations', 'activeConversationId'],
+  }
+);
 
 export const copilotActions = {
 
   setProvider(provider: CopilotProvider) {
     copilotStore.provider = provider;
-    localStorage.setItem('maestro_copilot_provider', provider);
   },
 
   setModel(model: 'opus' | 'sonnet' | 'haiku') {
     copilotStore.model = model;
-    localStorage.setItem('maestro_copilot_model', model);
   },
 
-  setOpenRouterKey(key: string) {
+  async setOpenRouterKey(key: string) {
     copilotStore.openRouterKey = key;
-    localStorage.setItem('maestro_copilot_openrouter_key', key);
+    // Persist to keychain
+    if (secureStoreAvailable) {
+      try {
+        await window.secureStore.setOpenRouterKey(key);
+        console.log('[Copilot] Successfully saved OpenRouter key to keychain');
+      } catch (err) {
+        console.error('[Copilot] Failed to persist OpenRouter key to keychain:', err);
+        throw new Error('Failed to save API key securely. Please try again or check system keychain access.');
+      }
+    } else {
+      throw new Error('Secure storage is not available. Cannot save API key.');
+    }
   },
 
   setOpenRouterModel(model: string) {
     copilotStore.openRouterModel = model;
-    localStorage.setItem('maestro_copilot_openrouter_model', model);
   },
 
-  completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
+  async completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
+    console.log('[Copilot] completeSetup called:', { 
+      provider, 
+      hasOptions: Boolean(options),
+      hasKey: Boolean(options?.openRouterKey), 
+      keyLength: options?.openRouterKey?.length,
+      model: options?.openRouterModel 
+    });
+    
     copilotStore.provider = provider;
-    localStorage.setItem('maestro_copilot_provider', provider);
     
     if (provider === 'openrouter') {
+      console.log('[Copilot] Provider is openrouter, checking for key...');
       if (options?.openRouterKey) {
         copilotStore.openRouterKey = options.openRouterKey;
-        localStorage.setItem('maestro_copilot_openrouter_key', options.openRouterKey);
+        console.log('[Copilot] Saving OpenRouter key...');
+        await copilotActions.setOpenRouterKey(options.openRouterKey);
+        console.log('[Copilot] Key save completed');
+      } else {
+        console.warn('[Copilot] No OpenRouter key provided in options!');
       }
       if (options?.openRouterModel) {
         copilotStore.openRouterModel = options.openRouterModel;
-        localStorage.setItem('maestro_copilot_openrouter_model', options.openRouterModel);
+        console.log('[Copilot] Saved OpenRouter model:', options.openRouterModel);
       }
     }
     
     copilotStore.isConfigured = true;
-    localStorage.setItem('maestro_copilot_configured', 'true');
+    console.log('[Copilot] Setup complete! isConfigured:', copilotStore.isConfigured);
   },
 
   resetSetup() {
     copilotStore.isConfigured = false;
-    localStorage.removeItem('maestro_copilot_configured');
+    copilotStore.provider = 'claude-code';
+    copilotStore.openRouterKey = null;
+    copilotStore.openRouterModel = 'anthropic/claude-3.5-sonnet';
+    // Clear keychain
+    if (secureStoreAvailable) {
+      void window.secureStore.deleteOpenRouterKey().catch(console.error);
+    }
   },
 
   async createNewConversation() {
@@ -109,10 +149,27 @@ export const copilotActions = {
   },
 };
 
+// Hydrate OpenRouter key from keychain on startup
+async function hydrateOpenRouterKey() {
+  if (!secureStoreAvailable) return;
+  
+  try {
+    const key = await window.secureStore.getOpenRouterKey();
+    if (key) {
+      copilotStore.openRouterKey = key;
+      console.log('[Copilot] Loaded OpenRouter key from keychain');
+    }
+  } catch (err) {
+    console.error('[Copilot] Failed to load OpenRouter key from keychain:', err);
+  }
+}
+
 // Initialize
 copilotActions.loadConversations().catch(console.error);
+hydrateOpenRouterKey().catch(console.error);
 
 export function useCopilotStore() {
   return useSnapshot(copilotStore);
 }
 
+export { copilotStore };
