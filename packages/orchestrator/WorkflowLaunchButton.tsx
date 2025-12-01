@@ -30,7 +30,8 @@ interface WorkflowLaunchButtonProps {
 export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces.find(s => s.id === spaceId);
-  const workflow = space?.workflow ?? [];
+  // Fix: Stable reference for workflow array to prevent effect re-runs
+  const workflow = React.useMemo(() => space?.workflow ?? [], [space?.workflow]);
   
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -45,15 +46,11 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     repoPath: space?.connectedRepo?.path,
   });
 
-  // Don't render if no workflow configured
-  if (workflow.length === 0) {
-    return null;
-  }
-
   // Auto-open popover when workflow needs attention
   useEffect(() => {
     if (state.status === 'running' || state.status === 'paused' || state.status === 'error') {
-      setPopoverOpen(true);
+      // Use queueMicrotask to avoid synchronous state update during render
+      queueMicrotask(() => setPopoverOpen(true));
     }
   }, [state.status]);
 
@@ -90,6 +87,11 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     };
   }, [spaceId, workflow, start]);
 
+  // Don't render if no workflow configured
+  if (workflow.length === 0) {
+    return null;
+  }
+
   const handleButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     
@@ -119,6 +121,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
       case 'error':
         return 'bg-rose-500/20 text-rose-400';
       case 'complete':
+        return 'bg-emerald-500/20 text-emerald-400 ring-2 ring-emerald-500/20';
       case 'idle':
       default:
         return 'bg-zinc-500/20 hover:bg-emerald-500/20 text-zinc-400 hover:text-emerald-400';

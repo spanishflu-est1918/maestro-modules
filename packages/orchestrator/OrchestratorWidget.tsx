@@ -21,7 +21,8 @@ import { useWorkflowExecution } from './hooks/useWorkflowExecution';
 export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces.find(s => s.id === spaceId);
-  const workflow = space?.workflow ?? [];
+  // Fix: Stable reference for workflow array
+  const workflow = React.useMemo(() => space?.workflow ?? [], [space?.workflow]);
   
   const {
     state,
@@ -89,7 +90,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
           </div>
         );
       
-      case 'paused':
+      case 'paused': {
         const pausedStep = workflow.find(s => s.id === state.waitingFor);
         return (
           <div className="flex items-center gap-2">
@@ -105,6 +106,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
             </span>
           </div>
         );
+      }
       
       case 'error':
         return (

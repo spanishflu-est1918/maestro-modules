@@ -105,25 +105,29 @@ export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
 
   return (
     <LexicalComposer initialConfig={editorConfig}>
-      <div className="relative flex-1 flex flex-col min-h-0">
-        <RichTextPlugin
-          contentEditable={
-            <ContentEditable
-              className={cn(
-                'flex-1 outline-none overflow-y-auto p-2',
-                'text-sm text-foreground',
-                'focus:outline-none'
-              )}
-              aria-placeholder="Write notes, ideas, or anything..."
-            />
-          }
-          placeholder={
-            <div className="absolute top-2 left-2 text-sm text-muted-foreground pointer-events-none">
-              Write notes... (use # for headings, - for lists)
-            </div>
-          }
-          ErrorBoundary={LexicalErrorBoundary}
-        />
+      <div className="relative flex-1 min-h-0">
+        <div className="relative min-h-0">
+          <RichTextPlugin
+            contentEditable={
+              <div className="relative">
+                <ContentEditable
+                  className={cn(
+                    'flex-1 outline-none overflow-y-auto p-2',
+                    'text-sm text-foreground',
+                    'focus:outline-none'
+                  )}
+                  aria-placeholder="Write notes, ideas, or anything..."
+                />
+              </div>
+            }
+            placeholder={
+              <div className="pointer-events-none absolute top-2 left-2 text-sm text-muted-foreground">
+                Write notes... (use # for headings, - for lists)
+              </div>
+            }
+            ErrorBoundary={LexicalErrorBoundary}
+          />
+        </div>
         <HistoryPlugin />
         <ListPlugin />
         <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
@@ -132,4 +136,3 @@ export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
     </LexicalComposer>
   );
 }
-

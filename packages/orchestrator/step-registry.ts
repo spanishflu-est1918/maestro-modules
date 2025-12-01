@@ -49,7 +49,105 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
         return { success: false, error: 'Container name is required for start action' };
       }
       
-      await window.maestro.orchestrator.dockerStart(config.container);
+      // Attempt to start the container
+      const startResult = await window.maestro.orchestrator.dockerStart(config.container);
+      
+      if (!startResult.success) {
+        const error = `Failed to start container ${config.container}: ${startResult.error}`;
+        emit({ type: 'step-failed', stepId: step.id, error });
+        return { success: false, error };
+      }
+      
+      // Wait for container to be healthy/running
+      const maxRetries = 15; // 15 seconds
+      let isRunning = false;
+      let lastStatus = 'unknown';
+      
+      for (let i = 0; i < maxRetries; i++) {
+        // Check container status
+        const status = await window.maestro.orchestrator.checkDockerContainerStatus(config.container);
+        lastStatus = status;
+        console.log(`[Orchestrator] Docker container ${config.container} status: ${status}`);
+        
+        if (status === 'running') {
+          isRunning = true;
+          break;
+        }
+        
+        if (status === 'exited' || status === 'dead') {
+          const error = `Container ${config.container} exited unexpectedly`;
+          emit({ type: 'step-failed', stepId: step.id, error });
+          return { success: false, error };
+        }
+        
+        // Wait 1 second
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+      
+      if (!isRunning) {
+        const error = `Container ${config.container} failed to start within 15 seconds (status: ${lastStatus})`;
+        emit({ type: 'step-failed', stepId: step.id, error });
+        return { success: false, error };
+      }
+      
+      emit({ type: 'step-completed', stepId: step.id });
+      return { success: true };
+    }
+    
+    if (config.action === 'run') {
+      if (!config.container) {
+        return { success: false, error: 'Container name is required for run action' };
+      }
+      if (!config.image) {
+        return { success: false, error: 'Image is required for run action' };
+      }
+
+      // Attempt to run the container
+      const runResult = await window.maestro.orchestrator.dockerRun(config.container, {
+        image: config.image,
+        ports: config.ports,
+        env: config.env,
+        volumes: config.volumes,
+        remove: config.remove,
+      });
+
+      if (!runResult.success) {
+        const error = `Failed to run container ${config.container}: ${runResult.error}`;
+        emit({ type: 'step-failed', stepId: step.id, error });
+        return { success: false, error };
+      }
+
+      // After running, the container should be in a 'running' state if successful.
+      // We'll use the same polling mechanism to ensure it's truly up and healthy.
+      const maxRetries = 15; // 15 seconds
+      let isRunning = false;
+      let lastStatus = 'unknown';
+
+      for (let i = 0; i < maxRetries; i++) {
+        const status = await window.maestro.orchestrator.checkDockerContainerStatus(config.container);
+        lastStatus = status;
+        console.log(`[Orchestrator] Docker container ${config.container} status (after run): ${status}`);
+
+        if (status === 'running') {
+          isRunning = true;
+          break;
+        }
+
+        if (status === 'exited' || status === 'dead') {
+          const error = `Container ${config.container} exited unexpectedly after run`;
+          emit({ type: 'step-failed', stepId: step.id, error });
+          return { success: false, error };
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      if (!isRunning) {
+        const error = `Container ${config.container} failed to become running within 15 seconds after run (status: ${lastStatus})`;
+        emit({ type: 'step-failed', stepId: step.id, error });
+        return { success: false, error };
+      }
+
       emit({ type: 'step-completed', stepId: step.id });
       return { success: true };
     }
@@ -63,8 +161,6 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
       emit({ type: 'step-completed', stepId: step.id });
       return { success: true };
     }
-    
-    return { success: false, error: `Unknown docker action: ${config.action}` };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     emit({ type: 'step-failed', stepId: step.id, error: message });
@@ -77,8 +173,12 @@ const validateDockerConfig = (config: DockerStepConfig): { valid: boolean; error
     return { valid: false, error: 'Action is required' };
   }
   
-  if ((config.action === 'start' || config.action === 'stop') && !config.container) {
-    return { valid: false, error: `Container name is required for ${config.action} action` };
+  if (!config.container) {
+    return { valid: false, error: 'Container name is required' };
+  }
+
+  if (config.action === 'run' && !config.image) {
+    return { valid: false, error: 'Image is required for run action' };
   }
   
   return { valid: true };

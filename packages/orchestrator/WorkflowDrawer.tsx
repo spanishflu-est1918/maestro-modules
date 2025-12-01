@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { useWorkflow } from './hooks/useWorkflow';
 import type { WorkflowStep, DockerStepConfig, TerminalStepConfig } from '@/types';
 import { getAllStepTypes } from './step-registry';
+import { useStopPropagation } from '@/hooks/useStopPropagation';
 
 // Context to pass spaceId to view components without recreating render functions
 const WorkflowDrawerContext = createContext<string>('');
@@ -209,6 +210,7 @@ function EditStepView() {
   const { setView } = useFamilyDrawer();
   const { getWorkflow, addStep, updateStep } = useWorkflow();
   const steps = getWorkflow(spaceId);
+  const stopPropagation = useStopPropagation();
   
   const editStepId = sessionStorage.getItem('orchestrator-edit-step');
   const newStepType = sessionStorage.getItem('orchestrator-new-step-type');
@@ -273,6 +275,8 @@ function EditStepView() {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            onPointerDown={stopPropagation}
+            onKeyDown={stopPropagation}
             placeholder={getDefaultName(stepType)}
             className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
           />
@@ -313,6 +317,7 @@ function EditStepView() {
                         setDependsOn(dependsOn.filter(d => d !== dep.id));
                       }
                     }}
+                    onPointerDown={stopPropagation}
                     className="rounded border-border"
                   />
                   <span className="text-sm">{dep.name}</span>
@@ -345,6 +350,15 @@ function DockerConfigForm({
   config: DockerStepConfig;
   onChange: (config: DockerStepConfig) => void;
 }) {
+  const [containers, setContainers] = useState<string[]>([]);
+  const [images, setImages] = useState<string[]>([]);
+  const stopPropagation = useStopPropagation();
+
+  useEffect(() => {
+    window.maestro.orchestrator.listDockerContainers().then(setContainers);
+    window.maestro.orchestrator.listDockerImages().then(setImages);
+  }, []);
+
   return (
     <div className="space-y-4">
       <div>
@@ -352,11 +366,14 @@ function DockerConfigForm({
         <select
           value={config.action}
           onChange={(e) => onChange({ ...config, action: e.target.value as DockerStepConfig['action'] })}
+          onPointerDown={stopPropagation}
+          onKeyDown={stopPropagation}
           className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
         >
           <option value="ensure-daemon">Ensure Docker is running</option>
           <option value="start">Start container</option>
           <option value="stop">Stop container</option>
+          <option value="run">Run new container</option>
         </select>
       </div>
       
@@ -365,12 +382,96 @@ function DockerConfigForm({
           <label className="block text-sm font-medium mb-1.5">Container name</label>
           <input
             type="text"
+            list="container-list"
             value={config.container ?? ''}
             onChange={(e) => onChange({ ...config, container: e.target.value })}
+            onPointerDown={stopPropagation}
+            onKeyDown={stopPropagation}
             placeholder="e.g., test-pg"
             className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
           />
+          <datalist id="container-list">
+            {containers.map(c => <option key={c} value={c} />)}
+          </datalist>
         </div>
+      )}
+
+      {config.action === 'run' && (
+        <>
+          <div>
+            <label className="block text-sm font-medium mb-1.5">Container Name</label>
+            <input
+              type="text"
+              value={config.container ?? ''}
+              onChange={(e) => onChange({ ...config, container: e.target.value })}
+              onPointerDown={stopPropagation}
+              onKeyDown={stopPropagation}
+              placeholder="e.g., my-app-db"
+              className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1.5">Image</label>
+            <input
+              type="text"
+              list="image-list"
+              value={config.image ?? ''}
+              onChange={(e) => onChange({ ...config, image: e.target.value })}
+              onPointerDown={stopPropagation}
+              onKeyDown={stopPropagation}
+              placeholder="e.g., postgres:15"
+              className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+            <datalist id="image-list">
+              {images.map(img => <option key={img} value={img} />)}
+            </datalist>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1.5">Ports (e.g., 8080:80)</label>
+            <input
+              type="text"
+              value={config.ports?.join(', ') ?? ''}
+              onChange={(e) => onChange({ 
+                ...config, 
+                ports: e.target.value.split(',').map(s => s.trim()).filter(Boolean) 
+              })}
+              onPointerDown={stopPropagation}
+              onKeyDown={stopPropagation}
+              placeholder="8080:80, 3000:3000"
+              className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1.5">Environment (KEY=value)</label>
+            <textarea
+              value={config.env?.join('\n') ?? ''}
+              onChange={(e) => onChange({ 
+                ...config, 
+                env: e.target.value.split('\n').map(s => s.trim()).filter(Boolean) 
+              })}
+              onPointerDown={stopPropagation}
+              onKeyDown={stopPropagation}
+              placeholder="POSTGRES_PASSWORD=secret"
+              rows={3}
+              className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 font-mono"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="remove-container"
+              checked={config.remove ?? false}
+              onChange={(e) => onChange({ ...config, remove: e.target.checked })}
+              onPointerDown={stopPropagation}
+              className="rounded border-border"
+            />
+            <label htmlFor="remove-container" className="text-sm">Auto-remove on exit (--rm)</label>
+          </div>
+        </>
       )}
     </div>
   );
@@ -383,6 +484,8 @@ function TerminalConfigForm({
   config: TerminalStepConfig;
   onChange: (config: TerminalStepConfig) => void;
 }) {
+  const stopPropagation = useStopPropagation();
+
   return (
     <div className="space-y-4">
       <div>
@@ -391,6 +494,8 @@ function TerminalConfigForm({
           type="text"
           value={config.command ?? ''}
           onChange={(e) => onChange({ ...config, command: e.target.value })}
+          onPointerDown={stopPropagation}
+          onKeyDown={stopPropagation}
           placeholder="e.g., npm run dev"
           className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
         />
@@ -402,6 +507,8 @@ function TerminalConfigForm({
           type="text"
           value={config.cwd ?? ''}
           onChange={(e) => onChange({ ...config, cwd: e.target.value })}
+          onPointerDown={stopPropagation}
+          onKeyDown={stopPropagation}
           placeholder="e.g., ~/projects/myapp (optional)"
           className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
         />
@@ -416,6 +523,8 @@ function TerminalConfigForm({
           type="text"
           value={config.name ?? ''}
           onChange={(e) => onChange({ ...config, name: e.target.value })}
+          onPointerDown={stopPropagation}
+          onKeyDown={stopPropagation}
           placeholder="e.g., Backend (optional)"
           className="w-full px-3 py-2 bg-white/5 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
         />
