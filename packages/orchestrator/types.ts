@@ -88,3 +88,4 @@ export interface StepTypeDefinition<T = unknown> {
   validate: (config: T) => { valid: boolean; error?: string };
 }
 
+

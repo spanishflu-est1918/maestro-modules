@@ -20,3 +20,4 @@ export const manifest: ModuleManifest = {
   permissions: ['storage', 'spaces'],
 };
 
+
