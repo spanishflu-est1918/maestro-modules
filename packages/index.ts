@@ -16,6 +16,7 @@ import NotesModule from './notes/NotesModule';
 import TerminalModule from './terminal/TerminalModule';
 import BrowserModule from './browser/BrowserModule';
 import OrchestratorModule from './orchestrator/OrchestratorModule';
+import CopilotModule from './copilot/CopilotModule';
 
 /**
  * Load all modules at startup
@@ -48,6 +49,13 @@ export async function initializeModules(): Promise<void> {
   await loadModule(BrowserModule, {
     id: 'browser',
     name: 'Browser',
+    version: '2.0.0',
+  });
+
+  // Load Copilot module
+  await loadModule(CopilotModule, {
+    id: 'copilot',
+    name: 'Copilot',
     version: '2.0.0',
   });
 
