@@ -21,31 +21,6 @@ import { Plus, Terminal, AlertCircle, RefreshCw, Send, Loader2 } from 'lucide-re
 import { cn } from '@/lib/utils';
 
 /**
- * Hook to get the chat API URL from the running remote server
- */
-function useChatApiUrl() {
-  const [apiUrl, setApiUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Get the actual port from the running remote server
-    window.remoteServer
-      .getConnectionInfo()
-      .then((info: { port: number }) => {
-        const url = `http://localhost:${info.port}/api/chat`;
-        console.log('[CopilotChat] Using API URL:', url);
-        setApiUrl(url);
-      })
-      .catch((err: Error) => {
-        console.error('[CopilotChat] Failed to get server info:', err);
-        // Fallback to default port
-        setApiUrl('http://localhost:7777/api/chat');
-      });
-  }, []);
-
-  return apiUrl;
-}
-
-/**
  * Isolated chat input component to prevent re-renders from affecting input state
  */
 const ChatInput = memo(function ChatInput({
@@ -103,10 +78,10 @@ const ChatInput = memo(function ChatInput({
   );
 });
 
-export function CopilotChat() {
-  // Get API URL dynamically from running server
-  const apiUrl = useChatApiUrl();
-
+/**
+ * Inner chat component - only rendered when apiUrl is available
+ */
+function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   // Read store values once - don't use reactive hook to avoid re-renders
   const activeConversationId = copilotStore.activeConversationId;
   const provider = copilotStore.provider;
@@ -116,7 +91,6 @@ export function CopilotChat() {
 
   // Create transport for AI SDK v6
   const transport = useMemo(() => {
-    if (!apiUrl) return undefined;
     return new DefaultChatTransport({
       api: apiUrl,
       body: {
@@ -169,15 +143,6 @@ export function CopilotChat() {
     error?.message?.includes('fetch') ||
     error?.message?.includes('Failed to fetch') ||
     error?.message?.includes('NetworkError');
-
-  // Show loading state while getting API URL
-  if (!apiUrl) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
 
   return (
     <Conversation className="h-full flex flex-col">
@@ -279,4 +244,39 @@ export function CopilotChat() {
       </div>
     </Conversation>
   );
+}
+
+/**
+ * Main CopilotChat component - waits for API URL before rendering chat
+ */
+export function CopilotChat() {
+  const [apiUrl, setApiUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Get the actual port from the running remote server
+    window.remoteServer
+      .getConnectionInfo()
+      .then((info: { port: number }) => {
+        const url = `http://localhost:${info.port}/api/chat`;
+        console.log('[CopilotChat] Using API URL:', url);
+        setApiUrl(url);
+      })
+      .catch((err: Error) => {
+        console.error('[CopilotChat] Failed to get server info:', err);
+        // Fallback to default port
+        setApiUrl('http://localhost:7777/api/chat');
+      });
+  }, []);
+
+  // Show loading state while getting API URL
+  if (!apiUrl) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // Only render the chat component once we have the URL
+  return <CopilotChatInner apiUrl={apiUrl} />;
 }
