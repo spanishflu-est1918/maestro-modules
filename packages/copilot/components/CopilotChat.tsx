@@ -1,18 +1,35 @@
-import { useEffect, useState, useCallback, memo } from 'react';
-import { useChat } from '@ai-sdk/react';
+import { useEffect, useState, useCallback, memo, useMemo } from 'react';
+import { useChat, DefaultChatTransport } from '@ai-sdk/react';
 import { Conversation, ConversationContent, ConversationEmptyState } from '@/components/ai-elements/conversation';
 import { Message, MessageContent } from '@/components/ai-elements/message';
 import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/components/ai-elements/tool';
 import { copilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Terminal, AlertCircle, RefreshCw, Send } from 'lucide-react';
-import { REMOTE_SERVER_PORT } from '@/lib/constants';
-
-// Build the API URL - using explicit string to avoid any build-time issues
-const CHAT_API_URL = `http://localhost:${REMOTE_SERVER_PORT}/api/chat`;
-console.log('[CopilotChat] Using API URL:', CHAT_API_URL);
+import { Plus, Terminal, AlertCircle, RefreshCw, Send, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+/**
+ * Hook to get the chat API URL from the running remote server
+ */
+function useChatApiUrl() {
+  const [apiUrl, setApiUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Get the actual port from the running remote server
+    window.remoteServer.getConnectionInfo().then((info: { port: number }) => {
+      const url = `http://localhost:${info.port}/api/chat`;
+      console.log('[CopilotChat] Using API URL:', url);
+      setApiUrl(url);
+    }).catch((err: Error) => {
+      console.error('[CopilotChat] Failed to get server info:', err);
+      // Fallback to default port
+      setApiUrl('http://localhost:7777/api/chat');
+    });
+  }, []);
+
+  return apiUrl;
+}
 
 /**
  * Isolated chat input component to prevent re-renders from affecting input state
@@ -67,6 +84,9 @@ const ChatInput = memo(function ChatInput({
 });
 
 export function CopilotChat() {
+  // Get API URL dynamically from running server
+  const apiUrl = useChatApiUrl();
+
   // Read store values once - don't use reactive hook to avoid re-renders
   const activeConversationId = copilotStore.activeConversationId;
   const provider = copilotStore.provider;
@@ -74,16 +94,24 @@ export function CopilotChat() {
   const openRouterKey = copilotStore.openRouterKey;
   const openRouterModel = copilotStore.openRouterModel;
 
-  // Setup Vercel AI SDK v6 hook - uses Claude Code or OpenRouter via Hono backend
-  const { messages, sendMessage, status, error, reload, setMessages } = useChat({
+  // Create transport for AI SDK v6
+  const transport = useMemo(() => {
+    if (!apiUrl) return undefined;
+    return new DefaultChatTransport({
+      api: apiUrl,
+      body: { 
+        provider,
+        model,
+        openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
+        openRouterModel: provider === 'openrouter' ? openRouterModel : undefined,
+      },
+    });
+  }, [apiUrl, provider, model, openRouterKey, openRouterModel]);
+
+  // Setup Vercel AI SDK v6 hook
+  const { messages, sendMessage, status, error, setMessages } = useChat({
     id: activeConversationId || 'new',
-    api: CHAT_API_URL,
-    body: { 
-      provider,
-      model,
-      openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
-      openRouterModel: provider === 'openrouter' ? openRouterModel : undefined,
-    },
+    transport,
     initialMessages: [],
   });
 
@@ -118,6 +146,15 @@ export function CopilotChat() {
                             error?.message?.includes('Failed to fetch') ||
                             error?.message?.includes('NetworkError');
 
+  // Show loading state while getting API URL
+  if (!apiUrl) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
     <Conversation className="h-full flex flex-col">
       <div className="flex items-center justify-between p-4 border-b bg-muted/20">
@@ -149,11 +186,11 @@ export function CopilotChat() {
           <Button 
             variant="ghost" 
             size="sm" 
-            onClick={() => reload()}
+            onClick={() => setMessages([])}
             className="shrink-0"
           >
             <RefreshCw className="w-4 h-4 mr-1" />
-            Retry
+            Clear
           </Button>
         </div>
       )}
@@ -178,18 +215,19 @@ export function CopilotChat() {
                   if (part.type === 'text') {
                     return <div key={idx} className="whitespace-pre-wrap">{part.text}</div>;
                   }
-                  if (part.type === 'tool-invocation') {
+                  if (part.type.startsWith('tool-')) {
+                    const toolPart = part as { toolCallId: string; title?: string; state: string; input?: unknown; output?: unknown };
                     return (
-                      <Tool key={part.toolInvocationId} defaultOpen={false}>
+                      <Tool key={toolPart.toolCallId} defaultOpen={false}>
                         <ToolHeader 
                           type="tool-invocation" 
-                          title={part.toolName} 
-                          state={part.state === 'result' ? 'output-available' : 'input-available'}
+                          title={toolPart.title || 'Tool'} 
+                          state={toolPart.state === 'output-available' ? 'output-available' : 'input-available'}
                         />
                         <ToolContent>
-                          <ToolInput input={part.args} />
-                          {part.state === 'result' && (
-                            <ToolOutput output={part.result} />
+                          {toolPart.input && <ToolInput input={toolPart.input} />}
+                          {toolPart.state === 'output-available' && toolPart.output && (
+                            <ToolOutput output={toolPart.output} />
                           )}
                         </ToolContent>
                       </Tool>
