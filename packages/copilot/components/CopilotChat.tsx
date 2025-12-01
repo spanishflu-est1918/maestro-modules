@@ -70,8 +70,8 @@ export function CopilotChat() {
   const openRouterKey = copilotStore.openRouterKey;
   const openRouterModel = copilotStore.openRouterModel;
 
-  // Setup Vercel AI SDK hook - uses Claude Code or OpenRouter via Hono backend
-  const { messages, append, isLoading, error, reload, setMessages } = useChat({
+  // Setup Vercel AI SDK v6 hook - uses Claude Code or OpenRouter via Hono backend
+  const { messages, sendMessage, status, error, reload, setMessages } = useChat({
     id: activeConversationId || 'new',
     api: CHAT_API_URL,
     body: { 
@@ -83,10 +83,13 @@ export function CopilotChat() {
     initialMessages: [],
   });
 
-  // Handler for the isolated input component
+  // Derive loading state from status (v6 uses status instead of isLoading)
+  const isLoading = status === 'streaming' || status === 'submitted';
+
+  // Handler for the isolated input component - v6 uses sendMessage
   const handleSendMessage = useCallback((message: string) => {
-    append({ role: 'user', content: message });
-  }, [append]);
+    sendMessage({ text: message });
+  }, [sendMessage]);
 
   // Load conversation history when ID changes
   useEffect(() => {
@@ -166,25 +169,30 @@ export function CopilotChat() {
           messages.map((m) => (
             <Message key={m.id} from={m.role === 'user' ? 'user' : 'assistant'}>
               <MessageContent>
-                {/* Render text content */}
-                {m.content && <div className="whitespace-pre-wrap">{m.content}</div>}
-                
-                {/* Render tool invocations */}
-                {m.toolInvocations?.map((tool) => (
-                  <Tool key={tool.toolCallId} defaultOpen={false}>
-                    <ToolHeader 
-                      type="tool-invocation" 
-                      title={tool.toolName} 
-                      state={tool.state === 'result' ? 'output-available' : 'input-available'} // Map state
-                    />
-                    <ToolContent>
-                      <ToolInput input={tool.args} />
-                      {tool.state === 'result' && (
-                        <ToolOutput output={tool.result} />
-                      )}
-                    </ToolContent>
-                  </Tool>
-                ))}
+                {/* v6: Render message parts */}
+                {m.parts?.map((part, idx) => {
+                  if (part.type === 'text') {
+                    return <div key={idx} className="whitespace-pre-wrap">{part.text}</div>;
+                  }
+                  if (part.type === 'tool-invocation') {
+                    return (
+                      <Tool key={part.toolInvocationId} defaultOpen={false}>
+                        <ToolHeader 
+                          type="tool-invocation" 
+                          title={part.toolName} 
+                          state={part.state === 'result' ? 'output-available' : 'input-available'}
+                        />
+                        <ToolContent>
+                          <ToolInput input={part.args} />
+                          {part.state === 'result' && (
+                            <ToolOutput output={part.result} />
+                          )}
+                        </ToolContent>
+                      </Tool>
+                    );
+                  }
+                  return null;
+                })}
               </MessageContent>
             </Message>
           ))
