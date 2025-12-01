@@ -94,10 +94,12 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
   emit({ type: 'step-started', stepId: step.id });
   
   try {
-    // Check if Terminal module is available
-    const terminalTabType = contributionRegistry.getTab('terminal');
+    // Check if Terminal module is available (tab ID is namespaced as moduleId:tabId)
+    const terminalTabType = contributionRegistry.getTab('terminal:terminal');
     if (!terminalTabType) {
-      console.error('[Orchestrator] Terminal module not found');
+      // Log available tabs for debugging
+      const availableTabs = contributionRegistry.getAllTabs().map(t => t.id);
+      console.error('[Orchestrator] Terminal tab not found. Available tabs:', availableTabs);
       return { 
         success: false, 
         error: 'Terminal module not found. Please ensure the Terminal module is loaded.' 
@@ -161,10 +163,12 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
   emit({ type: 'step-started', stepId: step.id });
   
   try {
-    // Check if Terminal module is available
-    const terminalTabType = contributionRegistry.getTab('terminal');
+    // Check if Terminal module is available (tab ID is namespaced as moduleId:tabId)
+    const terminalTabType = contributionRegistry.getTab('terminal:terminal');
     if (!terminalTabType) {
-      console.error('[Orchestrator] Terminal module not found');
+      // Log available tabs for debugging
+      const availableTabs = contributionRegistry.getAllTabs().map(t => t.id);
+      console.error('[Orchestrator] Terminal tab not found. Available tabs:', availableTabs);
       return { 
         success: false, 
         error: 'Terminal module not found. Please ensure the Terminal module is loaded.' 
