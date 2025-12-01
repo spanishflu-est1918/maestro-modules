@@ -50,12 +50,21 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     return null;
   }
 
-  // Auto-open popover when workflow starts running
+  // Auto-open popover when workflow needs attention
   useEffect(() => {
-    if (state.status === 'running' || state.status === 'paused') {
+    if (state.status === 'running' || state.status === 'paused' || state.status === 'error') {
       setPopoverOpen(true);
     }
   }, [state.status]);
+
+  // Keep popover open when paused (user needs to click Continue)
+  const handlePopoverChange = (open: boolean) => {
+    // Don't allow closing when paused - user must click Continue
+    if (state.status === 'paused' && !open) {
+      return;
+    }
+    setPopoverOpen(open);
+  };
 
   // Listen for external start events (command palette, etc)
   useEffect(() => {
@@ -105,7 +114,8 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
       case 'running':
         return 'bg-emerald-500/30 text-emerald-400 ring-2 ring-emerald-500/50';
       case 'paused':
-        return 'bg-sky-500/20 text-sky-400';
+        // Pulsing animation to draw attention
+        return 'bg-sky-500/30 text-sky-400 ring-2 ring-sky-500/50 animate-pulse';
       case 'error':
         return 'bg-rose-500/20 text-rose-400';
       case 'complete':
@@ -147,7 +157,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
 
   return (
     <>
-      <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+      <Popover open={popoverOpen} onOpenChange={handlePopoverChange}>
         <Tooltip>
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
@@ -173,12 +183,18 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
           className="w-72 p-0 bg-zinc-900 border-zinc-700"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="p-3 border-b border-zinc-700">
+          <div className={cn(
+            "p-3 border-b border-zinc-700",
+            state.status === 'paused' && "bg-sky-500/10"
+          )}>
             <h4 className="text-sm font-medium text-zinc-100">Workflow</h4>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className={cn(
+              "text-xs mt-0.5",
+              state.status === 'paused' ? "text-sky-400 font-medium" : "text-zinc-400"
+            )}>
               {state.status === 'idle' && 'Ready to start'}
               {state.status === 'running' && 'Running...'}
-              {state.status === 'paused' && 'Waiting for you'}
+              {state.status === 'paused' && '⏸ Click Continue when ready'}
               {state.status === 'error' && 'Failed'}
               {state.status === 'complete' && 'Completed successfully'}
             </p>
@@ -246,10 +262,10 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
             {state.status === 'paused' && (
               <button
                 onClick={continueWorkflow}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-sky-400 bg-sky-500/20 hover:bg-sky-500/30 rounded transition-colors"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-sky-500 hover:bg-sky-600 rounded-lg transition-colors animate-pulse"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
-                Continue
+                <ChevronRight className="w-4 h-4" />
+                Continue Workflow
               </button>
             )}
             
