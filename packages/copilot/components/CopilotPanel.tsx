@@ -25,7 +25,7 @@ export function CopilotPanel({ isActive }: SidebarPanelProps) {
   };
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col" data-active={isActive}>
       {/* Secondary toolbar */}
       <div className="h-10 border-b border-border/30 flex items-center justify-end px-2 bg-muted/20 flex-shrink-0">
         <div className="flex items-center gap-1">
@@ -68,4 +68,3 @@ export function CopilotPanel({ isActive }: SidebarPanelProps) {
     </div>
   );
 }
-

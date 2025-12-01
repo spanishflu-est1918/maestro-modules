@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo, useMemo, useRef } from 'react';
+import { useEffect, useState, useCallback, memo, useMemo } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import {
@@ -91,27 +91,28 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   // Get reactive workspace context - updates in real-time as stores change
   const workspaceContext = useWorkspaceContext();
 
-  // Use ref to always have latest context without recreating transport
-  const contextRef = useRef(workspaceContext);
-  contextRef.current = workspaceContext;
+  const buildRequestBody = useCallback(
+    () => ({
+      provider,
+      model,
+      openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
+      openRouterModel: provider === 'openrouter' ? openRouterModel : undefined,
+      workspaceContext,
+      systemContext: contextToSystemPrompt(workspaceContext),
+    }),
+    [model, openRouterKey, openRouterModel, provider, workspaceContext]
+  );
 
   // Create transport for AI SDK v6 with workspace context
-  const transport = useMemo(() => {
-    return new DefaultChatTransport({
-      api: apiUrl,
-      // Body is sent with every request - includes live workspace context
-      body: () => ({
-        provider,
-        model,
-        openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
-        openRouterModel: provider === 'openrouter' ? openRouterModel : undefined,
-        // Include workspace context as JSON
-        workspaceContext: contextRef.current,
-        // Also include as system prompt text for convenience
-        systemContext: contextToSystemPrompt(contextRef.current),
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: apiUrl,
+        // Body is sent with every request - includes live workspace context
+        body: buildRequestBody,
       }),
-    });
-  }, [apiUrl, provider, model, openRouterKey, openRouterModel]);
+    [apiUrl, buildRequestBody]
+  );
 
   // Setup Vercel AI SDK v6 hook
   const { messages, sendMessage, status, error, setMessages } = useChat({
@@ -268,7 +269,6 @@ export function CopilotChat() {
       .getConnectionInfo()
       .then((info: { port: number }) => {
         const url = `http://localhost:${info.port}/api/chat`;
-        console.log('[CopilotChat] Using API URL:', url);
         setApiUrl(url);
       })
       .catch((err: Error) => {

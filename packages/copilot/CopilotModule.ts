@@ -43,7 +43,6 @@ export default class CopilotModule extends MaestroModule {
     this.addCommand({
       id: 'new-copilot-conversation',
       name: 'New Copilot Conversation',
-      shortcut: 'Cmd+Shift+N',
       checkCallback: () => contributionRegistry.state.sidebarOpen,
       callback: async () => {
         await copilotActions.createNewConversation();
@@ -63,8 +62,6 @@ export default class CopilotModule extends MaestroModule {
       }),
       priority: 50,
     });
-
-    console.log('[CopilotModule] Loaded');
   }
 
   onunload() {
@@ -78,4 +75,3 @@ export default class CopilotModule extends MaestroModule {
     console.log('[CopilotModule] Unloaded');
   }
 }
-
