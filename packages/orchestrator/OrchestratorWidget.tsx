@@ -1,41 +1,39 @@
 /**
  * Orchestrator Widget
  * 
- * SpaceWidget that shows in SpaceCard footer with:
- * - Play button to start workflow
- * - Progress indicator while running
+ * SpaceWidget that shows execution status in SpaceCard footer:
+ * - Progress indicator while running (with stop button)
  * - Continue button when paused for interaction
- * - Error state with retry option
+ * - Error state with retry button
+ * - Complete state
+ * 
+ * The play button is now in TabPreviewList (next to other launch buttons).
+ * This widget only shows when workflow is actively running/paused/error/complete.
  */
 
-import React, { useState, useEffect } from 'react';
-import { Play, Square, RotateCcw, ChevronRight, AlertCircle, CheckCircle2, Settings2 } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Play, Square, RotateCcw, ChevronRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk';
 import { useSpacesStore } from '@/stores/spaces.store';
 import { useWorkflowExecution } from './hooks/useWorkflowExecution';
-import { WorkflowDrawer } from './WorkflowDrawer';
 
 export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces.find(s => s.id === spaceId);
   const workflow = space?.workflow ?? [];
   
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  
   const {
     state,
     start,
     continue: continueWorkflow,
     cancel,
-    isRunning,
-    isPaused,
   } = useWorkflowExecution({
     spaceId,
     repoPath: space?.connectedRepo?.path,
   });
 
-  // Listen for command palette events
+  // Listen for start events (from TabPreviewList play button or command palette)
   useEffect(() => {
     const handleStart = (e: CustomEvent<{ spaceId: string }>) => {
       if (e.detail.spaceId === spaceId && workflow.length > 0) {
@@ -43,62 +41,27 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
       }
     };
     
-    const handleConfigure = (e: CustomEvent<{ spaceId: string }>) => {
-      if (e.detail.spaceId === spaceId) {
-        setDrawerOpen(true);
-      }
-    };
-    
     window.addEventListener('orchestrator:start', handleStart as EventListener);
-    window.addEventListener('orchestrator:configure', handleConfigure as EventListener);
     
     return () => {
       window.removeEventListener('orchestrator:start', handleStart as EventListener);
-      window.removeEventListener('orchestrator:configure', handleConfigure as EventListener);
     };
   }, [spaceId, workflow, start]);
   
-  // Don't show if no workflow configured
-  if (workflow.length === 0) {
-    return (
-      <button
-        onClick={() => setDrawerOpen(true)}
-        className="flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors rounded hover:bg-white/5"
-      >
-        <Settings2 className="w-3.5 h-3.5" />
-        <span>Setup workflow</span>
-      </button>
-    );
-  }
-  
-  const handleStart = () => {
+  const handleRestart = () => {
     start(workflow);
   };
+  
+  // Only show when actively running, paused, error, or recently complete
+  // Don't show in idle state (play button is in TabPreviewList)
+  if (state.status === 'idle') {
+    return null;
+  }
   
   // Render based on state
   const renderContent = () => {
     switch (state.status) {
-      case 'idle':
-        return (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleStart}
-              className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded hover:bg-emerald-500/10"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Start</span>
-            </button>
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="p-1 text-muted-foreground hover:text-foreground transition-colors rounded hover:bg-white/5"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        );
-      
       case 'running':
-        const progress = state.completed.length / workflow.length;
         return (
           <div className="flex items-center gap-2">
             <button
@@ -109,7 +72,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
               <span>Stop</span>
             </button>
             <div className="flex items-center gap-1">
-              {workflow.map((step, i) => (
+              {workflow.map((step) => (
                 <div
                   key={step.id}
                   className={cn(
@@ -147,7 +110,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
         return (
           <div className="flex items-center gap-2">
             <button
-              onClick={handleStart}
+              onClick={handleRestart}
               className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 transition-colors rounded hover:bg-rose-500/10"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -164,7 +127,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
         return (
           <div className="flex items-center gap-2">
             <button
-              onClick={handleStart}
+              onClick={handleRestart}
               className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded hover:bg-emerald-500/10"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -183,17 +146,9 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   };
   
   return (
-    <>
-      <div className="flex items-center justify-between">
-        {renderContent()}
-      </div>
-      
-      <WorkflowDrawer
-        spaceId={spaceId}
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-      />
-    </>
+    <div className="flex items-center justify-between">
+      {renderContent()}
+    </div>
   );
 }
 

@@ -2,24 +2,15 @@
  * Orchestrator Module
  * 
  * Automates project startup workflows with:
- * - Play button widget in SpaceCard footer
+ * - Launch button in SpaceCard tab row (WorkflowLaunchButton)
  * - Workflow configuration drawer
  * - Commands for starting projects
  */
 
 import { MaestroModule } from '@/lib/maestro-sdk';
-import { OrchestratorWidget } from './OrchestratorWidget';
 
 export default class OrchestratorModule extends MaestroModule {
   async onload() {
-    // Register the space widget (play button in SpaceCard footer)
-    this.registerSpaceWidget({
-      id: 'orchestrator-widget',
-      component: OrchestratorWidget,
-      section: 'footer',
-      order: 0,
-    });
-
     // Register start project command
     this.addCommand({
       id: 'start-project',

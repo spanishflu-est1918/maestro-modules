@@ -10,6 +10,7 @@ export { default as OrchestratorModule } from './OrchestratorModule';
 // Components
 export { OrchestratorWidget } from './OrchestratorWidget';
 export { WorkflowDrawer } from './WorkflowDrawer';
+export { WorkflowLaunchButton } from './WorkflowLaunchButton';
 
 // Hooks
 export { useWorkflow, useWorkflowExecution } from './hooks';
