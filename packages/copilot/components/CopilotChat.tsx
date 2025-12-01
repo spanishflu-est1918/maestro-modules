@@ -6,9 +6,7 @@ import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/componen
 import { useCopilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Plus, Terminal } from 'lucide-react';
-
-// Remote server port where the chat API is hosted
-const CHAT_API_URL = 'http://localhost:7777/api/chat';
+import { CHAT_API_URL } from '@/lib/constants';
 
 export function CopilotChat() {
   const { activeConversationId, provider, model, openRouterKey, openRouterModel } = useCopilotStore();

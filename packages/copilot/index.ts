@@ -18,8 +18,3 @@ export { HistoryDrawer } from './components/HistoryDrawer';
 // Store and actions
 export { copilotStore, copilotActions, useCopilotStore } from './lib/copilot.store';
 export type { CopilotProvider } from './lib/copilot.store';
-
-// Hooks
-export { useWorkspaceCopilot } from './hooks/use-workspace-copilot';
-
-
