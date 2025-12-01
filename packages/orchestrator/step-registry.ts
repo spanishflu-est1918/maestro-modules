@@ -97,34 +97,46 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
     // Check if Terminal module is available
     const terminalTabType = contributionRegistry.getTab('terminal');
     if (!terminalTabType) {
+      console.error('[Orchestrator] Terminal module not found');
       return { 
         success: false, 
-        error: 'Terminal step requires the Terminal module to be installed' 
+        error: 'Terminal module not found. Please ensure the Terminal module is loaded.' 
       };
     }
     
-    if (!config.command) {
+    const command = config.command?.trim();
+    if (!command) {
       return { success: false, error: 'Command is required' };
     }
     
     // Resolve cwd (handle ~ expansion)
-    let cwd = config.cwd;
-    if (cwd?.startsWith('~')) {
-      cwd = await window.maestro.orchestrator.expandPath(cwd);
-    } else if (!cwd && repoPath) {
+    let cwd: string | undefined = config.cwd?.trim() || undefined;
+    try {
+      if (cwd && cwd.startsWith('~')) {
+        cwd = await window.maestro.orchestrator.expandPath(cwd);
+      } else if (!cwd && repoPath) {
+        cwd = repoPath;
+      }
+    } catch (cwdError) {
+      console.warn('[Orchestrator] Failed to expand cwd, using default:', cwdError);
       cwd = repoPath;
     }
     
     // Create terminal tab with initial command
+    console.log('[Orchestrator] Creating terminal:', { command, cwd, name: config.name || step.name });
     const tab = workspaceActions.openTab(spaceId, 'terminal', config.name || step.name, {
       terminalState: {
         buffer: '',
         workingDir: cwd || null,
         scrollPosition: 0,
         theme: 'termius-dark' as const,
-        initialCommand: config.command,
+        initialCommand: command,
       },
     });
+    
+    if (!tab || !tab.id) {
+      return { success: false, error: 'Failed to create terminal tab' };
+    }
     
     // Open the terminal in a floating window so user can see it
     windowsActions.openWindow(tab.id, 'floating');
@@ -132,7 +144,8 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
     emit({ type: 'step-completed', stepId: step.id, terminalId: tab.id });
     return { success: true, terminalId: tab.id };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[Orchestrator] Terminal step failed:', message, error);
     emit({ type: 'step-failed', stepId: step.id, error: message });
     return { success: false, error: message };
   }
@@ -151,34 +164,46 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
     // Check if Terminal module is available
     const terminalTabType = contributionRegistry.getTab('terminal');
     if (!terminalTabType) {
+      console.error('[Orchestrator] Terminal module not found');
       return { 
         success: false, 
-        error: 'Interactive terminal step requires the Terminal module to be installed' 
+        error: 'Terminal module not found. Please ensure the Terminal module is loaded.' 
       };
     }
     
-    if (!config.command) {
+    const command = config.command?.trim();
+    if (!command) {
       return { success: false, error: 'Command is required' };
     }
     
     // Resolve cwd
-    let cwd = config.cwd;
-    if (cwd?.startsWith('~')) {
-      cwd = await window.maestro.orchestrator.expandPath(cwd);
-    } else if (!cwd && repoPath) {
+    let cwd: string | undefined = config.cwd?.trim() || undefined;
+    try {
+      if (cwd && cwd.startsWith('~')) {
+        cwd = await window.maestro.orchestrator.expandPath(cwd);
+      } else if (!cwd && repoPath) {
+        cwd = repoPath;
+      }
+    } catch (cwdError) {
+      console.warn('[Orchestrator] Failed to expand cwd, using default:', cwdError);
       cwd = repoPath;
     }
     
     // Create terminal tab with initial command
+    console.log('[Orchestrator] Creating terminal for interactive step:', { command, cwd, name: config.name || step.name });
     const tab = workspaceActions.openTab(spaceId, 'terminal', config.name || step.name, {
       terminalState: {
         buffer: '',
         workingDir: cwd || null,
         scrollPosition: 0,
         theme: 'termius-dark' as const,
-        initialCommand: config.command,
+        initialCommand: command,
       },
     });
+    
+    if (!tab || !tab.id) {
+      return { success: false, error: 'Failed to create terminal tab' };
+    }
     
     // Open the terminal in a floating window so user can interact
     windowsActions.openWindow(tab.id, 'floating');
@@ -192,7 +217,8 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
       pauseForInteraction: true,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[Orchestrator] Interactive terminal step failed:', message, error);
     emit({ type: 'step-failed', stepId: step.id, error: message });
     return { success: false, error: message };
   }
