@@ -11,9 +11,15 @@
 import { MaestroModule } from '@/lib/maestro-sdk';
 import { CopilotSidebar } from './components/CopilotSidebar';
 import { copilotStore, copilotActions } from './lib/copilot.store';
+import { initWorkspaceToolsBridge } from './lib/workspace-tools-bridge';
 
 export default class CopilotModule extends MaestroModule {
+  private cleanupBridge?: () => void;
+
   async onload() {
+    // Initialize workspace tools bridge (enables main process to call workspace tools)
+    this.cleanupBridge = initWorkspaceToolsBridge();
+
     // Register the sidebar as an overlay
     this.registerOverlay({
       id: 'sidebar',
@@ -44,6 +50,9 @@ export default class CopilotModule extends MaestroModule {
   }
 
   onunload() {
+    // Cleanup workspace tools bridge
+    this.cleanupBridge?.();
+
     // Close sidebar if open when module unloads
     if (copilotStore.isOpen) {
       copilotActions.toggleSidebar();
