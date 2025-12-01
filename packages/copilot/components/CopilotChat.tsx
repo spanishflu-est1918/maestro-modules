@@ -1,8 +1,19 @@
 import { useEffect, useState, useCallback, memo, useMemo } from 'react';
-import { useChat, DefaultChatTransport } from '@ai-sdk/react';
-import { Conversation, ConversationContent, ConversationEmptyState } from '@/components/ai-elements/conversation';
+import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport } from 'ai';
+import {
+  Conversation,
+  ConversationContent,
+  ConversationEmptyState,
+} from '@/components/ai-elements/conversation';
 import { Message, MessageContent } from '@/components/ai-elements/message';
-import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from '@/components/ai-elements/tool';
+import {
+  Tool,
+  ToolHeader,
+  ToolContent,
+  ToolInput,
+  ToolOutput,
+} from '@/components/ai-elements/tool';
 import { copilotStore, copilotActions } from '../lib/copilot.store';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,15 +28,18 @@ function useChatApiUrl() {
 
   useEffect(() => {
     // Get the actual port from the running remote server
-    window.remoteServer.getConnectionInfo().then((info: { port: number }) => {
-      const url = `http://localhost:${info.port}/api/chat`;
-      console.log('[CopilotChat] Using API URL:', url);
-      setApiUrl(url);
-    }).catch((err: Error) => {
-      console.error('[CopilotChat] Failed to get server info:', err);
-      // Fallback to default port
-      setApiUrl('http://localhost:7777/api/chat');
-    });
+    window.remoteServer
+      .getConnectionInfo()
+      .then((info: { port: number }) => {
+        const url = `http://localhost:${info.port}/api/chat`;
+        console.log('[CopilotChat] Using API URL:', url);
+        setApiUrl(url);
+      })
+      .catch((err: Error) => {
+        console.error('[CopilotChat] Failed to get server info:', err);
+        // Fallback to default port
+        setApiUrl('http://localhost:7777/api/chat');
+      });
   }, []);
 
   return apiUrl;
@@ -34,50 +48,56 @@ function useChatApiUrl() {
 /**
  * Isolated chat input component to prevent re-renders from affecting input state
  */
-const ChatInput = memo(function ChatInput({ 
-  onSubmit, 
-  isLoading 
-}: { 
+const ChatInput = memo(function ChatInput({
+  onSubmit,
+  isLoading,
+}: {
   onSubmit: (message: string) => void;
   isLoading: boolean;
 }) {
   const [input, setInput] = useState('');
 
-  const handleSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    if (input.trim() && !isLoading) {
-      onSubmit(input);
-      setInput('');
-    }
-  }, [input, isLoading, onSubmit]);
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
       e.preventDefault();
-      handleSubmit(e as unknown as React.FormEvent);
-    }
-  }, [handleSubmit]);
+      if (input.trim() && !isLoading) {
+        onSubmit(input);
+        setInput('');
+      }
+    },
+    [input, isLoading, onSubmit]
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit(e as unknown as React.FormEvent);
+      }
+    },
+    [handleSubmit]
+  );
 
   return (
     <form onSubmit={handleSubmit} className="relative">
-      <Textarea 
-        value={input} 
+      <Textarea
+        value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Ask about your workspace..."
         className={cn(
-          "pr-12 min-h-[50px] max-h-[200px] resize-none",
-          "bg-muted/50 border-border/50 focus:border-primary/50"
+          'pr-12 min-h-[50px] max-h-[200px] resize-none',
+          'bg-muted/50 border-border/50 focus:border-primary/50'
         )}
         rows={1}
       />
-      <Button 
-        type="submit" 
-        size="icon" 
+      <Button
+        type="submit"
+        size="icon"
         disabled={isLoading || !input.trim()}
         className="absolute right-2 bottom-2 h-8 w-8"
       >
-        <Send className="w-4 h-4" /> 
+        <Send className="w-4 h-4" />
       </Button>
     </form>
   );
@@ -99,7 +119,7 @@ export function CopilotChat() {
     if (!apiUrl) return undefined;
     return new DefaultChatTransport({
       api: apiUrl,
-      body: { 
+      body: {
         provider,
         model,
         openRouterKey: provider === 'openrouter' ? openRouterKey : undefined,
@@ -119,9 +139,12 @@ export function CopilotChat() {
   const isLoading = status === 'streaming' || status === 'submitted';
 
   // Handler for the isolated input component - v6 uses sendMessage
-  const handleSendMessage = useCallback((message: string) => {
-    sendMessage({ text: message });
-  }, [sendMessage]);
+  const handleSendMessage = useCallback(
+    (message: string) => {
+      sendMessage({ text: message });
+    },
+    [sendMessage]
+  );
 
   // Load conversation history when ID changes
   useEffect(() => {
@@ -142,9 +165,10 @@ export function CopilotChat() {
   }, [messages]);
 
   // Determine if error is a connection error
-  const isConnectionError = error?.message?.includes('fetch') || 
-                            error?.message?.includes('Failed to fetch') ||
-                            error?.message?.includes('NetworkError');
+  const isConnectionError =
+    error?.message?.includes('fetch') ||
+    error?.message?.includes('Failed to fetch') ||
+    error?.message?.includes('NetworkError');
 
   // Show loading state while getting API URL
   if (!apiUrl) {
@@ -178,17 +202,12 @@ export function CopilotChat() {
               {isConnectionError ? 'Connection Error' : 'Chat Error'}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {isConnectionError 
+              {isConnectionError
                 ? 'Could not connect to the chat API. The server may not be running.'
                 : error.message}
             </p>
           </div>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => setMessages([])}
-            className="shrink-0"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setMessages([])} className="shrink-0">
             <RefreshCw className="w-4 h-4 mr-1" />
             Clear
           </Button>
@@ -213,16 +232,30 @@ export function CopilotChat() {
                 {/* v6: Render message parts */}
                 {m.parts?.map((part, idx) => {
                   if (part.type === 'text') {
-                    return <div key={idx} className="whitespace-pre-wrap">{part.text}</div>;
+                    return (
+                      <div key={idx} className="whitespace-pre-wrap">
+                        {part.text}
+                      </div>
+                    );
                   }
                   if (part.type.startsWith('tool-')) {
-                    const toolPart = part as { toolCallId: string; title?: string; state: string; input?: unknown; output?: unknown };
+                    const toolPart = part as {
+                      toolCallId: string;
+                      title?: string;
+                      state: string;
+                      input?: unknown;
+                      output?: unknown;
+                    };
                     return (
                       <Tool key={toolPart.toolCallId} defaultOpen={false}>
-                        <ToolHeader 
-                          type="tool-invocation" 
-                          title={toolPart.title || 'Tool'} 
-                          state={toolPart.state === 'output-available' ? 'output-available' : 'input-available'}
+                        <ToolHeader
+                          type="tool-invocation"
+                          title={toolPart.title || 'Tool'}
+                          state={
+                            toolPart.state === 'output-available'
+                              ? 'output-available'
+                              : 'input-available'
+                          }
                         />
                         <ToolContent>
                           {toolPart.input && <ToolInput input={toolPart.input} />}
@@ -240,7 +273,7 @@ export function CopilotChat() {
           ))
         )}
       </ConversationContent>
-      
+
       <div className="p-4 border-t bg-background/50 backdrop-blur-sm">
         <ChatInput onSubmit={handleSendMessage} isLoading={isLoading} />
       </div>
