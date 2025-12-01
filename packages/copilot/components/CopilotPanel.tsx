@@ -26,10 +26,6 @@ export function CopilotPanel({ isActive }: SidebarPanelProps) {
     setShowSetup(false);
   };
 
-  if (showSetup) {
-    return <CopilotSetupDrawer onComplete={handleSetupComplete} />;
-  }
-
   return (
     <div className="h-full flex flex-col">
       {/* Secondary toolbar */}
@@ -66,6 +62,13 @@ export function CopilotPanel({ isActive }: SidebarPanelProps) {
 
         {/* Settings Modal */}
         <CopilotSettingsModal open={showSettings} onOpenChange={setShowSettings} />
+
+        {/* Setup Drawer - FamilyDrawer style */}
+        <CopilotSetupDrawer 
+          open={showSetup} 
+          onOpenChange={setShowSetup}
+          onComplete={handleSetupComplete} 
+        />
       </div>
     </div>
   );
