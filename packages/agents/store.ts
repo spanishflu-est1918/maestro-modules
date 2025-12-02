@@ -56,7 +56,14 @@ function getAgentStore() {
 
 export function useAgentStore() {
   if (!agentStorage) {
-    throw new Error('[AgentStore] Store not initialized. Call initAgentStore first.');
+    // Return safe default state before module initializes
+    return {
+      sessions: {},
+      connectedRepos: {},
+      isLoading: false,
+      isInitialized: false,
+      error: null,
+    };
   }
   return useSnapshot(agentStorage.history).value;
 }

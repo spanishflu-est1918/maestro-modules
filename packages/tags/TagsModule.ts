@@ -15,7 +15,7 @@ import { TagFilter } from './TagFilter';
 export default class TagsModule extends MaestroModule {
   async onload() {
     // Register the tag filter as a status bar item (left side)
-    this.registerStatusBarItem({
+    this.addStatusBarItem({
       id: 'tag-filter',
       component: TagFilter,
       position: 'left',
