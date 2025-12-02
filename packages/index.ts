@@ -20,6 +20,10 @@ import CopilotModule from './copilot/CopilotModule';
 import WhatsNextModule from './whats-next/WhatsNextModule';
 import TagsModule from './tags/TagsModule';
 import AgentsModule from './agents/AgentsModule';
+import VaultModule from './vault/VaultModule';
+import SpaceNotesModule from './space-notes/SpaceNotesModule';
+import PerformanceModule from './performance/PerformanceModule';
+import FavouritesModule from './favourites/FavouritesModule';
 
 /**
  * Load all modules at startup
@@ -89,6 +93,38 @@ export async function initializeModules(): Promise<void> {
     name: 'Agents',
     version: '2.0.0',
     description: 'AI agent integration for Claude Code, Codex CLI, and Gemini CLI',
+  });
+
+  // Load Vault module (archived spaces)
+  await loadModule(VaultModule, {
+    id: 'vault',
+    name: 'Vault',
+    version: '1.0.0',
+    description: 'Manage archived spaces',
+  });
+
+  // Load Space Notes module
+  await loadModule(SpaceNotesModule, {
+    id: 'space-notes',
+    name: 'Space Notes',
+    version: '1.0.0',
+    description: 'Rich text notes for each space',
+  });
+
+  // Load Performance module
+  await loadModule(PerformanceModule, {
+    id: 'performance',
+    name: 'Performance',
+    version: '1.0.0',
+    description: 'Real-time performance metrics',
+  });
+
+  // Load Favourites module
+  await loadModule(FavouritesModule, {
+    id: 'favourites',
+    name: 'Favourites',
+    version: '1.0.0',
+    description: 'Cross-space starred tasks',
   });
 
   console.log('[Modules] Built-in modules loaded');
