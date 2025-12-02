@@ -17,6 +17,8 @@ import TerminalModule from './terminal/TerminalModule';
 import BrowserModule from './browser/BrowserModule';
 import OrchestratorModule from './orchestrator/OrchestratorModule';
 import CopilotModule from './copilot/CopilotModule';
+import WhatsNextModule from './whats-next/WhatsNextModule';
+import TagsModule from './tags/TagsModule';
 
 /**
  * Load all modules at startup
@@ -63,6 +65,20 @@ export async function initializeModules(): Promise<void> {
   await loadModule(OrchestratorModule, {
     id: 'orchestrator',
     name: 'Orchestrator',
+    version: '1.0.0',
+  });
+
+  // Load What's Next module
+  await loadModule(WhatsNextModule, {
+    id: 'whats-next',
+    name: "What's Next",
+    version: '1.0.0',
+  });
+
+  // Load Tags module
+  await loadModule(TagsModule, {
+    id: 'tags',
+    name: 'Tags',
     version: '1.0.0',
   });
 
