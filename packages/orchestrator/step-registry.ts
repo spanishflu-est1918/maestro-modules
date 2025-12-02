@@ -5,10 +5,9 @@
  * Add new step types here to support additional automation.
  */
 
-import type { 
-  StepTypeDefinition, 
+import type {
+  StepTypeDefinition,
   StepExecutor,
-  StepExecutionContext,
 } from './types';
 import type { DockerStepConfig, TerminalStepConfig } from '@/types';
 import { workspaceActions } from '@/stores/workspace.store';

@@ -49,12 +49,12 @@ export function getCopilotStore() {
 
 // Hydrate OpenRouter key from keychain
 async function hydrateOpenRouterKey() {
-  if (!secureStoreAvailable) return;
-  
+  if (!secureStoreAvailable || !copilotStorage) return;
+
   try {
     const key = await window.secureStore.getOpenRouterKey();
     if (key) {
-      copilotStorage!.history.value.openRouterKey = key;
+      copilotStorage.history.value.openRouterKey = key;
       console.log('[Copilot] Loaded OpenRouter key from keychain');
     }
   } catch (err) {
@@ -65,15 +65,18 @@ async function hydrateOpenRouterKey() {
 export const copilotActions = {
 
   setProvider(provider: CopilotProvider) {
-    copilotStorage!.history.value.provider = provider;
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    copilotStorage.history.value.provider = provider;
   },
 
   setModel(model: 'opus' | 'sonnet' | 'haiku') {
-    copilotStorage!.history.value.model = model;
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    copilotStorage.history.value.model = model;
   },
 
   async setOpenRouterKey(key: string) {
-    copilotStorage!.history.value.openRouterKey = key;
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    copilotStorage.history.value.openRouterKey = key;
     // Persist to keychain
     if (secureStoreAvailable) {
       try {
@@ -89,24 +92,26 @@ export const copilotActions = {
   },
 
   setOpenRouterModel(model: string) {
-    copilotStorage!.history.value.openRouterModel = model;
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    copilotStorage.history.value.openRouterModel = model;
   },
 
   async completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
-    console.log('[Copilot] completeSetup called:', { 
-      provider, 
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    console.log('[Copilot] completeSetup called:', {
+      provider,
       hasOptions: Boolean(options),
-      hasKey: Boolean(options?.openRouterKey), 
+      hasKey: Boolean(options?.openRouterKey),
       keyLength: options?.openRouterKey?.length,
-      model: options?.openRouterModel 
+      model: options?.openRouterModel
     });
-    
-    copilotStorage!.history.value.provider = provider;
-    
+
+    copilotStorage.history.value.provider = provider;
+
     if (provider === 'openrouter') {
       console.log('[Copilot] Provider is openrouter, checking for key...');
       if (options?.openRouterKey) {
-        copilotStorage!.history.value.openRouterKey = options.openRouterKey;
+        copilotStorage.history.value.openRouterKey = options.openRouterKey;
         console.log('[Copilot] Saving OpenRouter key...');
         await copilotActions.setOpenRouterKey(options.openRouterKey);
         console.log('[Copilot] Key save completed');
@@ -114,23 +119,24 @@ export const copilotActions = {
         console.warn('[Copilot] No OpenRouter key provided in options!');
       }
       if (options?.openRouterModel) {
-        copilotStorage!.history.value.openRouterModel = options.openRouterModel;
+        copilotStorage.history.value.openRouterModel = options.openRouterModel;
         console.log('[Copilot] Saved OpenRouter model:', options.openRouterModel);
       }
     }
-    
-    copilotStorage!.history.value.isConfigured = true;
-    console.log('[Copilot] Setup complete! isConfigured:', copilotStorage!.history.value.isConfigured);
-    
+
+    copilotStorage.history.value.isConfigured = true;
+    console.log('[Copilot] Setup complete! isConfigured:', copilotStorage.history.value.isConfigured);
+
     // Force immediate save instead of waiting for debounced save
-    await copilotStorage!.save();
+    await copilotStorage.save();
   },
 
   resetSetup() {
-    copilotStorage!.history.value.isConfigured = false;
-    copilotStorage!.history.value.provider = 'claude-code';
-    copilotStorage!.history.value.openRouterKey = null;
-    copilotStorage!.history.value.openRouterModel = 'anthropic/claude-3.5-sonnet';
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    copilotStorage.history.value.isConfigured = false;
+    copilotStorage.history.value.provider = 'claude-code';
+    copilotStorage.history.value.openRouterKey = null;
+    copilotStorage.history.value.openRouterModel = 'anthropic/claude-3.5-sonnet';
     // Clear keychain
     if (secureStoreAvailable) {
       void window.secureStore.deleteOpenRouterKey().catch(console.error);
@@ -138,38 +144,43 @@ export const copilotActions = {
   },
 
   async createNewConversation() {
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     const id = crypto.randomUUID();
     const conversation = await copilotDB.createConversation(id);
-    copilotStorage!.history.value.conversations.unshift(conversation);
-    copilotStorage!.history.value.activeConversationId = id;
-    await copilotStorage!.save();
+    copilotStorage.history.value.conversations.unshift(conversation);
+    copilotStorage.history.value.activeConversationId = id;
+    await copilotStorage.save();
     return id;
   },
 
   async loadConversations() {
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     const conversations = await copilotDB.listConversations();
     // Sort by updated desc
-    copilotStorage!.history.value.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
-    await copilotStorage!.save();
+    copilotStorage.history.value.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+    await copilotStorage.save();
   },
 
   async deleteConversation(id: string) {
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     await copilotDB.deleteConversation(id);
-    copilotStorage!.history.value.conversations = copilotStorage!.history.value.conversations.filter((c) => c.id !== id);
-    if (copilotStorage!.history.value.activeConversationId === id) {
-      copilotStorage!.history.value.activeConversationId = null;
+    copilotStorage.history.value.conversations = copilotStorage.history.value.conversations.filter((c) => c.id !== id);
+    if (copilotStorage.history.value.activeConversationId === id) {
+      copilotStorage.history.value.activeConversationId = null;
     }
-    await copilotStorage!.save();
+    await copilotStorage.save();
   },
 
   setActiveConversation(id: string) {
-    copilotStorage!.history.value.activeConversationId = id;
-    copilotStorage!.save();
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    copilotStorage.history.value.activeConversationId = id;
+    copilotStorage.save();
   },
 
   async saveMessage(message: Message) {
-    if (!copilotStorage!.history.value.activeConversationId) return;
-    await copilotDB.saveMessage(copilotStorage!.history.value.activeConversationId, message);
+    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    if (!copilotStorage.history.value.activeConversationId) return;
+    await copilotDB.saveMessage(copilotStorage.history.value.activeConversationId, message);
     // Refresh conversations list to update timestamps/titles
     await this.loadConversations();
   },

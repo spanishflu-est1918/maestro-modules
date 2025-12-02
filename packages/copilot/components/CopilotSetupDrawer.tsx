@@ -8,7 +8,7 @@
  * Uses FamilyDrawer for smooth, app-like drawer experience.
  */
 
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   FamilyDrawerRoot,
   FamilyDrawerPortal,
@@ -80,8 +80,8 @@ interface CopilotSetupDrawerProps {
 export function CopilotSetupDrawer({ open, onOpenChange, onComplete }: CopilotSetupDrawerProps) {
   const { isConfigured, provider, openRouterKey } = useCopilotStore();
   
-  // Keep API key in ref at parent level so it persists across view changes
-  const tempApiKeyRef = useRef(openRouterKey || '');
+  // Keep API key in state at parent level so it persists across view changes
+  const [tempApiKey, setTempApiKey] = useState(openRouterKey || '');
 
   const defaultView = useMemo(() => {
     if (!isConfigured) return 'choose';
@@ -96,7 +96,11 @@ export function CopilotSetupDrawer({ open, onOpenChange, onComplete }: CopilotSe
         <FamilyDrawerContent>
           <FamilyDrawerAnimatedWrapper>
             <FamilyDrawerAnimatedContent>
-              <SetupViews onComplete={onComplete} tempApiKeyRef={tempApiKeyRef} />
+              <SetupViews 
+                onComplete={onComplete} 
+                tempApiKey={tempApiKey} 
+                setTempApiKey={setTempApiKey} 
+              />
             </FamilyDrawerAnimatedContent>
           </FamilyDrawerAnimatedWrapper>
         </FamilyDrawerContent>
@@ -105,19 +109,22 @@ export function CopilotSetupDrawer({ open, onOpenChange, onComplete }: CopilotSe
   );
 }
 
-function SetupViews({ onComplete, tempApiKeyRef }: { onComplete: () => void; tempApiKeyRef: React.MutableRefObject<string> }) {
+function SetupViews({ 
+  onComplete, 
+  tempApiKey, 
+  setTempApiKey 
+}: { 
+  onComplete: () => void; 
+  tempApiKey: string;
+  setTempApiKey: (key: string) => void;
+}) {
   const { view, setView } = useFamilyDrawer();
   const { openRouterModel } = useCopilotStore();
-  
-  const getTempApiKey = () => tempApiKeyRef.current;
-  const setTempApiKey = (key: string) => {
-    tempApiKeyRef.current = key;
-  };
 
   if (view === 'openrouter-key') {
     return (
       <OpenRouterKeyView
-        initialKey={getTempApiKey()}
+        initialKey={tempApiKey}
         onComplete={async (key) => {
           try {
             console.log('[SetupViews] Saving key immediately, length:', key.length);
@@ -138,15 +145,14 @@ function SetupViews({ onComplete, tempApiKeyRef }: { onComplete: () => void; tem
   if (view === 'openrouter-model') {
     return (
       <OpenRouterModelView
-        apiKey={getTempApiKey()}
+        apiKey={tempApiKey}
         initialModel={openRouterModel}
         onComplete={async (model) => {
           try {
-            const apiKey = getTempApiKey();
             console.log('[CopilotSetupDrawer] Starting setup with model:', model);
-            console.log('[CopilotSetupDrawer] tempApiKey:', apiKey ? `present (length: ${apiKey.length})` : 'MISSING!');
+            console.log('[CopilotSetupDrawer] tempApiKey:', tempApiKey ? `present (length: ${tempApiKey.length})` : 'MISSING!');
             await copilotActions.completeSetup('openrouter', {
-              openRouterKey: apiKey,
+              openRouterKey: tempApiKey,
               openRouterModel: model,
             });
             console.log('[CopilotSetupDrawer] Setup completed successfully');
@@ -299,10 +305,6 @@ function OpenRouterModelView({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedModel, setSelectedModel] = useState<string | null>(initialModel || null);
-  
-  // Import store and drawer context at the top
-  const copilotStore = useCopilotStore();
-  const { onOpenChange } = useFamilyDrawer();
 
   // Fetch models from OpenRouter
   useEffect(() => {

@@ -85,7 +85,7 @@ const ChatInput = memo(function ChatInput({
  */
 function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   // Use reactive hook to ensure transport updates when settings change
-  const { activeConversationId, provider, model, openRouterKey, openRouterModel } =
+  const { activeConversationId, provider, model, openRouterModel } =
     useCopilotStore();
 
   // Get reactive workspace context - updates in real-time as stores change

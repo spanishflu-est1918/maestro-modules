@@ -8,23 +8,21 @@
  * - edit-step: Configure step details
  */
 
-import React, { useState, useMemo, createContext, useContext, useEffect } from 'react';
+import React, { useState, createContext, useContext, useEffect } from 'react';
 import {
   FamilyDrawerRoot,
-  FamilyDrawerTrigger,
   FamilyDrawerContent,
   FamilyDrawerAnimatedWrapper,
   FamilyDrawerAnimatedContent,
   FamilyDrawerViewContent,
   useFamilyDrawer,
 } from '@/components/ui/family-drawer';
-import { 
-  Play, Plus, Trash2, GripVertical, Container, Terminal, KeyRound, 
-  ChevronLeft, Settings2, ArrowRight 
+import {
+  Plus, Trash2, GripVertical, Container, Terminal, KeyRound,
+  ChevronLeft, Settings2, ArrowRight
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useWorkflow } from './hooks/useWorkflow';
-import type { WorkflowStep, DockerStepConfig, TerminalStepConfig } from '@/types';
+import type { DockerStepConfig, TerminalStepConfig } from '@/types';
 import { getAllStepTypes } from './step-registry';
 import { useStopPropagation } from '@/hooks/useStopPropagation';
 
@@ -90,7 +88,7 @@ function StepListView() {
         </div>
       ) : (
         <div className="space-y-2">
-          {steps.map((step, index) => (
+          {steps.map((step) => (
             <div
               key={step.id}
               className="flex items-center gap-2 p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors group"
@@ -233,8 +231,8 @@ function EditStepView() {
         config,
         dependsOn: dependsOn.length > 0 ? dependsOn : undefined,
       });
-    } else {
-      updateStep(spaceId, editStepId!, {
+    } else if (editStepId) {
+      updateStep(spaceId, editStepId, {
         name: name || getDefaultName(stepType),
         config,
         dependsOn: dependsOn.length > 0 ? dependsOn : undefined,
