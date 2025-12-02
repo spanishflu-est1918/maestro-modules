@@ -29,7 +29,7 @@ interface WorkflowLaunchButtonProps {
 
 export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   const spacesStore = useSpacesStore();
-  const space = spacesStore.spaces.find(s => s.id === spaceId);
+  const space = spacesStore.spaces[spaceId];
   // Fix: Stable reference for workflow array to prevent effect re-runs
   const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
   

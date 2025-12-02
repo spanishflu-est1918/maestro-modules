@@ -20,7 +20,7 @@ import { useWorkflowExecution } from './hooks/useWorkflowExecution';
 
 export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   const spacesStore = useSpacesStore();
-  const space = spacesStore.spaces.find(s => s.id === spaceId);
+  const space = spacesStore.spaces[spaceId];
   // Fix: Stable reference for workflow array
   const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
   

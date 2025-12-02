@@ -26,18 +26,18 @@ interface UseWorkflowReturn {
 export function useWorkflow(): UseWorkflowReturn {
   const getWorkflow = useCallback((spaceId: string): WorkflowStep[] => {
     const store = getSpacesStore();
-    const space = store.spaces.find(s => s.id === spaceId);
+    const space = store.spaces[spaceId];
     return space?.workflow ?? [];
   }, []);
-  
+
   const addStep = useCallback((spaceId: string, step: Omit<WorkflowStep, 'id'>): WorkflowStep => {
     const newStep: WorkflowStep = {
       ...step,
       id: crypto.randomUUID(),
     };
-    
+
     const store = getSpacesStore();
-    const space = store.spaces.find(s => s.id === spaceId);
+    const space = store.spaces[spaceId];
     if (space) {
       const workflow = space.workflow ?? [];
       spacesActions.updateSpace(spaceId, {
@@ -49,12 +49,12 @@ export function useWorkflow(): UseWorkflowReturn {
   }, []);
   
   const updateStep = useCallback((
-    spaceId: string, 
-    stepId: string, 
+    spaceId: string,
+    stepId: string,
     updates: Partial<Omit<WorkflowStep, 'id'>>
   ): void => {
     const store = getSpacesStore();
-    const space = store.spaces.find(s => s.id === spaceId);
+    const space = store.spaces[spaceId];
     if (!space?.workflow) return;
     
     const workflow = space.workflow.map(step =>
@@ -66,7 +66,7 @@ export function useWorkflow(): UseWorkflowReturn {
   
   const removeStep = useCallback((spaceId: string, stepId: string): void => {
     const store = getSpacesStore();
-    const space = store.spaces.find(s => s.id === spaceId);
+    const space = store.spaces[spaceId];
     if (!space?.workflow) return;
     
     // Remove the step
