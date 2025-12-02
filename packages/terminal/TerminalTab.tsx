@@ -22,7 +22,7 @@ export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
 
   // Get the space's connected repo path for default cwd
   const space = spaces.find((s) => s.id === spaceId);
-  const repoPath = space?.connectedRepo?.path;
+  const repoPath = space?.repo?.path;
 
   // Save terminal state changes back to workspace store
   const handleStateChange = useCallback(

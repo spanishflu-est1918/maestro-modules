@@ -31,7 +31,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
     cancel,
   } = useWorkflowExecution({
     spaceId,
-    repoPath: space?.connectedRepo?.path,
+    repoPath: space?.repo?.path,
   });
 
   // Listen for start events (from TabPreviewList play button or command palette)

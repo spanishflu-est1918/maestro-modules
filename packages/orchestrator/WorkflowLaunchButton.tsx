@@ -43,7 +43,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     cancel,
   } = useWorkflowExecution({
     spaceId,
-    repoPath: space?.connectedRepo?.path,
+    repoPath: space?.repo?.path,
   });
 
   // Auto-open popover when workflow needs attention
