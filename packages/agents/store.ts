@@ -45,7 +45,14 @@ export async function initAgentStore(): Promise<void> {
 // Getter for store
 function getAgentStore() {
   if (!agentStorage) {
-    throw new Error('[AgentStore] Store not initialized. Call initAgentStore first.');
+    // Return safe default state before module initializes
+    return {
+      sessions: {},
+      connectedRepos: {},
+      isLoading: false,
+      isInitialized: false,
+      error: null,
+    };
   }
   return agentStorage.history.value;
 }
