@@ -22,11 +22,10 @@ export default class TagsModule extends MaestroModule {
       order: 0,
     });
 
-    // Register command to toggle tag filter
+    // Register command to toggle tag filter (no shortcut - UI only)
     this.addCommand({
       id: 'toggle-filter',
       name: 'Toggle Tag Filter',
-      shortcut: 'Cmd+Shift+T',
       callback: () => this.toggleTagFilter(),
     });
 
