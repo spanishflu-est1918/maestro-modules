@@ -19,22 +19,8 @@ export default class CopilotModule extends MaestroModule {
   private panelId?: string;
 
   async onload() {
-    // Create persistent store with undo/redo using the module API
-    const copilotStorage = await this.createStore('data', {
-      activeConversationId: null,
-      conversations: [],
-      isConfigured: false,
-      provider: 'claude-code' as const,
-      model: 'sonnet' as const,
-      openRouterKey: null,
-      openRouterModel: 'anthropic/claude-3.5-sonnet',
-    }, {
-      // Don't persist these - they're managed separately
-      omit: ['openRouterKey', 'conversations', 'activeConversationId'],
-    });
-
-    // Initialize the store (loads conversations, hydrates key from keychain)
-    await initCopilotStore(copilotStorage);
+    // Initialize the store (creates storage with persistWithHistory)
+    await initCopilotStore();
 
     // Initialize workspace tools bridge (enables main process to call workspace tools)
     this.cleanupBridge = initWorkspaceToolsBridge();
@@ -60,7 +46,11 @@ export default class CopilotModule extends MaestroModule {
     this.addCommand({
       id: 'new-copilot-conversation',
       name: 'New Copilot Conversation',
-      checkCallback: () => contributionRegistry.state.sidebarOpen,
+      shortcut: 'Cmd+Shift+C',
+      checkCallback: (checking: boolean) => {
+        if (checking) return contributionRegistry.state.sidebarOpen;
+        return contributionRegistry.state.sidebarOpen;
+      },
       callback: async () => {
         await copilotActions.createNewConversation();
       },

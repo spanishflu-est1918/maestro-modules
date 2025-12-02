@@ -15,5 +15,5 @@ export { CopilotSetupDrawer } from './components/CopilotSetupDrawer';
 export { HistoryDrawer } from './components/HistoryDrawer';
 
 // Store and actions
-export { copilotStore, copilotActions, useCopilotStore } from './lib/copilot.store';
+export { getCopilotStore, copilotActions, useCopilotStore } from './lib/copilot.store';
 export type { CopilotProvider } from './lib/copilot.store';

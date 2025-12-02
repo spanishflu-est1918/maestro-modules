@@ -9,18 +9,33 @@
 
 // Lazy store accessors - import only when needed
 const getWorkspace = async () => {
-  const { getWorkspaceStore } = await import('@/stores/workspace.store');
-  return getWorkspaceStore();
+  try {
+    const { getWorkspaceStore } = await import('@/stores/workspace.store');
+    return getWorkspaceStore();
+  } catch (error) {
+    console.error('[workspace-tools-bridge] Failed to import workspace store:', error);
+    throw new Error(`Failed to load workspace store: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 };
 
 const getSpaces = async () => {
-  const { getSpacesStore } = await import('@/stores/spaces.store');
-  return getSpacesStore().spaces;
+  try {
+    const { getSpacesStore } = await import('@/stores/spaces.store');
+    return getSpacesStore().spaces;
+  } catch (error) {
+    console.error('[workspace-tools-bridge] Failed to import spaces store:', error);
+    throw new Error(`Failed to load spaces store: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 };
 
 const getNotes = async () => {
-  const { notesStore } = await import('@/stores/notes.store');
-  return notesStore;
+  try {
+    const { notesStore } = await import('@/stores/notes.store');
+    return notesStore;
+  } catch (error) {
+    console.error('[workspace-tools-bridge] Failed to import notes store:', error);
+    throw new Error(`Failed to load notes store: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 };
 
 // Tool implementations with lazy store access

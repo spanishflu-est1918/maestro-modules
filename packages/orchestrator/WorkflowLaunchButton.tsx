@@ -5,7 +5,7 @@
  * Shows a popover with workflow execution status when running.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Play, 
   Square, 
@@ -31,7 +31,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces.find(s => s.id === spaceId);
   // Fix: Stable reference for workflow array to prevent effect re-runs
-  const workflow = React.useMemo(() => space?.workflow ?? [], [space?.workflow]);
+  const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
   
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);

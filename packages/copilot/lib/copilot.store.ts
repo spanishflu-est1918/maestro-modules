@@ -1,7 +1,7 @@
 import { useSnapshot } from 'valtio';
 import { copilotDB, type Conversation } from './copilot-db';
 import type { Message } from 'ai';
-import type { PersistWithHistoryResult } from '@/lib/persist-with-history';
+import { persistWithHistory, type PersistWithHistoryResult } from '@/lib/persist-with-history';
 
 export type CopilotProvider = 'claude-code' | 'openrouter';
 
@@ -26,15 +26,29 @@ const secureStoreAvailable =
 // Store will be initialized by the module
 let copilotStorage: PersistWithHistoryResult<CopilotState> | null = null;
 
-// Initialize store from module
-export async function initCopilotStore(
-  storage: PersistWithHistoryResult<CopilotState>
-): Promise<void> {
-  copilotStorage = storage;
-  
+// Initialize store
+export async function initCopilotStore(): Promise<void> {
+  // Create the store with persistWithHistory
+  copilotStorage = await persistWithHistory<CopilotState>(
+    {
+      activeConversationId: null,
+      conversations: [],
+      isConfigured: false,
+      provider: 'claude-code',
+      model: 'sonnet',
+      openRouterKey: null,
+      openRouterModel: 'anthropic/claude-3.5-sonnet',
+    },
+    'maestro-copilot',
+    {
+      // Don't persist these - they're managed separately
+      omit: ['openRouterKey', 'conversations', 'activeConversationId'],
+    }
+  );
+
   // Hydrate OpenRouter key from keychain
   await hydrateOpenRouterKey();
-  
+
   // Load conversations
   await copilotActions.loadConversations();
 }
