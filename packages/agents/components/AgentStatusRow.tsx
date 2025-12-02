@@ -13,6 +13,22 @@ export function AgentStatusRow({ spaceId }: SpaceWidgetProps) {
   const space = spaces.find(s => s.id === spaceId);
   const { sessions, isLoading, isInitialized } = useAgentSessionsWithLoading(spaceId);
 
+  // Calculate session stats - must be before any early returns
+  const { active, idle, needsInput } = useMemo(() => {
+    return {
+      active: sessions.filter((s) => s.status === 'active'),
+      idle: sessions.filter((s) => s.status === 'idle'),
+      needsInput: sessions.filter((s) => s.status === 'needs_input'),
+    };
+  }, [sessions]);
+
+  // Jump to terminal tab for this agent - must be before any early returns
+  const handleJumpToTerminal = useCallback((session: AgentSession) => {
+    if (session.terminalTabId) {
+      windowsActions.openWindow(session.terminalTabId, 'floating');
+    }
+  }, []);
+
   // Don't render if module not loaded yet (prevents hook violations during init)
   if (!isInitialized) {
     return null;
@@ -22,21 +38,6 @@ export function AgentStatusRow({ spaceId }: SpaceWidgetProps) {
   if (!space || !space.repo) {
     return null;
   }
-
-  const { active, idle, needsInput } = useMemo(() => {
-    return {
-      active: sessions.filter((s) => s.status === 'active'),
-      idle: sessions.filter((s) => s.status === 'idle'),
-      needsInput: sessions.filter((s) => s.status === 'needs_input'),
-    };
-  }, [sessions]);
-
-  // Jump to terminal tab for this agent
-  const handleJumpToTerminal = useCallback((session: AgentSession) => {
-    if (session.terminalTabId) {
-      windowsActions.openWindow(session.terminalTabId, 'floating');
-    }
-  }, []);
 
   // Extract folder name from path
   const folderName = space.repo.path.split('/').pop() || 'repo';

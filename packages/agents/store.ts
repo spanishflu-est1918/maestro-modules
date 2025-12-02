@@ -6,6 +6,7 @@
  */
 
 import { useSnapshot } from 'valtio';
+import { proxy } from 'valtio';
 import { persistWithHistory, type PersistWithHistoryResult } from '@/lib/persist-with-history';
 import type { AgentSession } from './shared/types';
 
@@ -20,6 +21,15 @@ interface AgentStoreState {
   isInitialized: boolean;
   error: string | null;
 }
+
+// Fallback empty store for before initialization
+const fallbackStore = proxy<AgentStoreState>({
+  sessions: {},
+  connectedRepos: {},
+  isLoading: false,
+  isInitialized: false,
+  error: null,
+});
 
 // Store will be initialized by the module
 let agentStorage: PersistWithHistoryResult<AgentStoreState> | null = null;
@@ -46,13 +56,7 @@ export async function initAgentStore(): Promise<void> {
 function getAgentStore() {
   if (!agentStorage) {
     // Return safe default state before module initializes
-    return {
-      sessions: {},
-      connectedRepos: {},
-      isLoading: false,
-      isInitialized: false,
-      error: null,
-    };
+    return fallbackStore;
   }
   return agentStorage.history.value;
 }
@@ -62,19 +66,13 @@ function getAgentStore() {
 // ─────────────────────────────────────────────────────────────────
 
 export function useAgentStore() {
-  if (!agentStorage) {
-    // Module not loaded yet - component shouldn't render
-    // This indicates AgentStatusRow is rendering before AgentsModule loads
-    console.warn('[AgentStore] Hook called before module initialized');
-    return {
-      sessions: {},
-      connectedRepos: {},
-      isLoading: false,
-      isInitialized: false,
-      error: null,
-    };
-  }
-  return useSnapshot(agentStorage.history).value;
+  // Always call useSnapshot unconditionally - hooks must be called in same order every render
+  // Use fallbackStore if agentStorage not initialized yet
+  const storeToUse = agentStorage?.history || fallbackStore;
+  const snapshot = useSnapshot(storeToUse);
+  
+  // Return the value from history if available, otherwise use snapshot directly
+  return agentStorage ? snapshot.value : snapshot;
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -27,8 +27,16 @@ import SpaceNotesModule from './space-notes/SpaceNotesModule';
 import PerformanceModule from './performance/PerformanceModule';
 import FavouritesModule from './favourites/FavouritesModule';
 
+import type { ModuleManifestV2 } from '@/lib/maestro-sdk/types';
+import type { MaestroModule } from '@/lib/maestro-sdk/MaestroModule';
+
 // Module class map
-const MODULE_CLASSES: Record<string, any> = {
+type ModuleConstructor = new (
+  manifest: ModuleManifestV2,
+  app: ReturnType<typeof getMaestroApp>
+) => MaestroModule;
+
+const MODULE_CLASSES: Record<string, ModuleConstructor> = {
   tasks: TasksModule,
   notes: NotesModule,
   terminal: TerminalModule,
