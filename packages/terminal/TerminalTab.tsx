@@ -9,14 +9,14 @@
 import { useCallback } from 'react';
 import { TerminalPanel } from '@/components/Terminal/TerminalPanel';
 import { AgentTerminal } from '@/components/Terminal/AgentTerminal';
-import { useWorkspaceStore, workspaceActions } from '@/stores/workspace.store';
+import { useAppStore, appActions } from '@/stores/workspace.store';
 import { useSpacesStore } from '@/stores/spaces.store';
 import type { TerminalState } from '@/components/Terminal/terminal.utils';
 import type { TerminalTabProps } from './types';
 
 export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
   // Get the tab from workspace store to access terminalState
-  const { tabs } = useWorkspaceStore();
+  const { tabs } = useAppStore();
   const { spaces } = useSpacesStore();
   const tab = tabs.find((t) => t.id === tabId);
 
@@ -28,7 +28,7 @@ export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
   const handleStateChange = useCallback(
     (state: TerminalState) => {
       if (tabId) {
-        workspaceActions.updateTabTerminalState(tabId, state);
+        appActions.updateTabTerminalState(tabId, state);
       }
     },
     [tabId]

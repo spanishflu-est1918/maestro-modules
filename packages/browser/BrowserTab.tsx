@@ -6,12 +6,12 @@
  */
 
 import { BrowserPanel } from '@/components/Browser/BrowserPanel';
-import { useWorkspaceStore } from '@/stores/workspace.store';
+import { useAppStore } from '@/stores/workspace.store';
 import type { BrowserTabProps } from './types';
 
 export function BrowserTab({ tabId }: BrowserTabProps) {
   // Get the tab from workspace store
-  const { tabs } = useWorkspaceStore();
+  const { tabs } = useAppStore();
   const tab = tabs.find((t) => t.id === tabId);
 
   if (!tab) {
