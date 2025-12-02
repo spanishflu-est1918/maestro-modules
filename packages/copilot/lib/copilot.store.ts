@@ -142,7 +142,7 @@ export const copilotActions = {
     console.log('[Copilot] Setup complete! isConfigured:', copilotStorage.history.value.isConfigured);
 
     // Force immediate save instead of waiting for debounced save
-    await copilotStorage.save();
+    await copilotStorage.persist();
   },
 
   resetSetup() {
@@ -163,7 +163,7 @@ export const copilotActions = {
     const conversation = await copilotDB.createConversation(id);
     copilotStorage.history.value.conversations.unshift(conversation);
     copilotStorage.history.value.activeConversationId = id;
-    await copilotStorage.save();
+    await copilotStorage.persist();
     return id;
   },
 
@@ -172,7 +172,7 @@ export const copilotActions = {
     const conversations = await copilotDB.listConversations();
     // Sort by updated desc
     copilotStorage.history.value.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
-    await copilotStorage.save();
+    await copilotStorage.persist();
   },
 
   async deleteConversation(id: string) {
@@ -182,13 +182,13 @@ export const copilotActions = {
     if (copilotStorage.history.value.activeConversationId === id) {
       copilotStorage.history.value.activeConversationId = null;
     }
-    await copilotStorage.save();
+    await copilotStorage.persist();
   },
 
   setActiveConversation(id: string) {
     if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     copilotStorage.history.value.activeConversationId = id;
-    copilotStorage.save();
+    copilotStorage.persist();
   },
 
   async saveMessage(message: Message) {
