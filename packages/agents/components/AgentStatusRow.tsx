@@ -14,6 +14,16 @@ interface AgentStatusRowProps {
 export function AgentStatusRow({ space }: AgentStatusRowProps) {
   const { sessions, isLoading, isInitialized } = useAgentSessionsWithLoading(space.id);
 
+  // Don't render if module not loaded yet (prevents hook violations during init)
+  if (!isInitialized) {
+    return null;
+  }
+
+  // Don't render if no connected repo
+  if (!space.repo) {
+    return null;
+  }
+
   const { active, idle, needsInput } = useMemo(() => {
     return {
       active: sessions.filter((s) => s.status === 'active'),
@@ -29,16 +39,11 @@ export function AgentStatusRow({ space }: AgentStatusRowProps) {
     }
   }, []);
 
-  // Don't render if no connected repo
-  if (!space.repo) {
-    return null;
-  }
-
   // Extract folder name from path
   const folderName = space.repo.path.split('/').pop() || 'repo';
 
-  // Show loading state while initializing
-  const showLoading = !isInitialized || isLoading;
+  // Show loading state
+  const showLoading = isLoading;
 
   const hasAgents = sessions.length > 0;
 
