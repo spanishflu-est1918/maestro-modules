@@ -11,7 +11,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export function VaultOverlay() {
@@ -111,112 +111,110 @@ function VaultSpaceItem({ space, tabCounts }: VaultSpaceItemProps) {
   const hasResources = tabCounts.browsers > 0 || tabCounts.terminals > 0 || tabCounts.agents > 0;
 
   return (
-    <TooltipProvider delayDuration={300}>
-      <div
-        className={cn(
-          'group flex items-center gap-3 p-3 rounded-lg',
-          'bg-accent/30 hover:bg-accent/50',
-          'border border-border/30 hover:border-border/50',
-          'transition-colors'
-        )}
-        style={{
-          borderLeftColor: space.primaryColor,
-          borderLeftWidth: 3,
-        }}
-      >
-        {/* Icon */}
-        <span className="text-lg flex-shrink-0">{space.icon || '📁'}</span>
+    <div
+      className={cn(
+        'group flex items-center gap-3 p-3 rounded-lg',
+        'bg-accent/30 hover:bg-accent/50',
+        'border border-border/30 hover:border-border/50',
+        'transition-colors'
+      )}
+      style={{
+        borderLeftColor: space.primaryColor,
+        borderLeftWidth: 3,
+      }}
+    >
+      {/* Icon */}
+      <span className="text-lg flex-shrink-0">{space.icon || '📁'}</span>
 
-        {/* Name and info */}
-        <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium truncate block">{space.name}</span>
-          {space.next ? (
-            <span className="text-xs text-muted-foreground truncate block">{space.next}</span>
-          ) : hasResources ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-              {tabCounts.browsers > 0 && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="flex items-center gap-0.5">
-                      <Globe className="w-3 h-3" />
-                      {tabCounts.browsers}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-xs">{tabCounts.browsers} browser tab{tabCounts.browsers !== 1 ? 's' : ''} (closed)</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
-              {tabCounts.terminals > 0 && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="flex items-center gap-0.5">
-                      <Terminal className="w-3 h-3" />
-                      {tabCounts.terminals}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-xs">{tabCounts.terminals} terminal{tabCounts.terminals !== 1 ? 's' : ''} (stopped)</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
-              {tabCounts.agents > 0 && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="flex items-center gap-0.5">
-                      <Bot className="w-3 h-3" />
-                      {tabCounts.agents}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-xs">{tabCounts.agents} agent{tabCounts.agents !== 1 ? 's' : ''} (stopped)</p>
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleRestore}
-                className={cn(
-                  'p-1.5 rounded-md',
-                  'text-muted-foreground hover:text-foreground',
-                  'hover:bg-background/50',
-                  'transition-colors'
-                )}
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              <p className="text-xs">Restore space</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleDelete}
-                className={cn(
-                  'p-1.5 rounded-md',
-                  'text-muted-foreground hover:text-destructive',
-                  'hover:bg-destructive/10',
-                  'transition-colors'
-                )}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              <p className="text-xs">Delete permanently</p>
-            </TooltipContent>
-          </Tooltip>
-        </div>
+      {/* Name and info */}
+      <div className="flex-1 min-w-0">
+        <span className="text-sm font-medium truncate block">{space.name}</span>
+        {space.next ? (
+          <span className="text-xs text-muted-foreground truncate block">{space.next}</span>
+        ) : hasResources ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+            {tabCounts.browsers > 0 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-0.5">
+                    <Globe className="w-3 h-3" />
+                    {tabCounts.browsers}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p className="text-xs">{tabCounts.browsers} browser tab{tabCounts.browsers !== 1 ? 's' : ''} (closed)</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {tabCounts.terminals > 0 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-0.5">
+                    <Terminal className="w-3 h-3" />
+                    {tabCounts.terminals}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p className="text-xs">{tabCounts.terminals} terminal{tabCounts.terminals !== 1 ? 's' : ''} (stopped)</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {tabCounts.agents > 0 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-0.5">
+                    <Bot className="w-3 h-3" />
+                    {tabCounts.agents}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p className="text-xs">{tabCounts.agents} agent{tabCounts.agents !== 1 ? 's' : ''} (stopped)</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        ) : null}
       </div>
-    </TooltipProvider>
+
+      {/* Actions */}
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={handleRestore}
+              className={cn(
+                'p-1.5 rounded-md',
+                'text-muted-foreground hover:text-foreground',
+                'hover:bg-background/50',
+                'transition-colors'
+              )}
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            <p className="text-xs">Restore space</p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={handleDelete}
+              className={cn(
+                'p-1.5 rounded-md',
+                'text-muted-foreground hover:text-destructive',
+                'hover:bg-destructive/10',
+                'transition-colors'
+              )}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            <p className="text-xs">Delete permanently</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
   );
 }

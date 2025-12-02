@@ -17,7 +17,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 export function FavouritesOverlay() {
   const [isOpen, setIsOpen] = useState(false);
@@ -133,35 +133,33 @@ const SpaceTaskGroup = memo(function SpaceTaskGroup({
   return (
     <div className="space-y-2">
       {/* Space Header */}
-      <TooltipProvider delayDuration={300}>
-        <div className="flex items-center gap-2 px-1">
-          <span className="text-sm">{space?.icon || '📁'}</span>
-          <span
-            className="text-xs font-medium text-foreground truncate flex-1"
-            style={{ color: space?.primaryColor }}
-          >
-            {space?.name || 'Unknown Space'}
-          </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => onGoToSpace(spaceId)}
-                className={cn(
-                  'p-1 rounded-md',
-                  'text-muted-foreground hover:text-foreground',
-                  'hover:bg-accent/50',
-                  'transition-colors'
-                )}
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p className="text-xs">Go to space</p>
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      </TooltipProvider>
+      <div className="flex items-center gap-2 px-1">
+        <span className="text-sm">{space?.icon || '📁'}</span>
+        <span
+          className="text-xs font-medium text-foreground truncate flex-1"
+          style={{ color: space?.primaryColor }}
+        >
+          {space?.name || 'Unknown Space'}
+        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => onGoToSpace(spaceId)}
+              className={cn(
+                'p-1 rounded-md',
+                'text-muted-foreground hover:text-foreground',
+                'hover:bg-accent/50',
+                'transition-colors'
+              )}
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="left">
+            <p className="text-xs">Go to space</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
 
       {/* Tasks */}
       <div className="space-y-1">
@@ -243,44 +241,42 @@ const FavouriteTaskItem = memo(function FavouriteTaskItem({ task }: FavouriteTas
 
       {/* Actions */}
       <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleUnfavourite}
-                className={cn(
-                  'p-1 rounded-md',
-                  'text-amber-400 hover:text-amber-500',
-                  'hover:bg-amber-400/10',
-                  'transition-colors'
-                )}
-              >
-                <Star className="w-3 h-3 fill-current" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p className="text-xs">Remove from favourites</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleArchive}
-                className={cn(
-                  'p-1 rounded-md',
-                  'text-muted-foreground hover:text-destructive',
-                  'hover:bg-destructive/10',
-                  'transition-colors'
-                )}
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p className="text-xs">Archive task</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={handleUnfavourite}
+              className={cn(
+                'p-1 rounded-md',
+                'text-amber-400 hover:text-amber-500',
+                'hover:bg-amber-400/10',
+                'transition-colors'
+              )}
+            >
+              <Star className="w-3 h-3 fill-current" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="left">
+            <p className="text-xs">Remove from favourites</p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={handleArchive}
+              className={cn(
+                'p-1 rounded-md',
+                'text-muted-foreground hover:text-destructive',
+                'hover:bg-destructive/10',
+                'transition-colors'
+              )}
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="left">
+            <p className="text-xs">Archive task</p>
+          </TooltipContent>
+        </Tooltip>
       </div>
     </motion.div>
   );

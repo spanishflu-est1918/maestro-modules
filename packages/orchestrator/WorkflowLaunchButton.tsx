@@ -159,155 +159,153 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   };
 
   return (
-    <>
-      <Popover open={popoverOpen} onOpenChange={handlePopoverChange}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <PopoverTrigger asChild>
-              <button
-                onClick={handleButtonClick}
+    <Popover open={popoverOpen} onOpenChange={handlePopoverChange}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <button
+              onClick={handleButtonClick}
+              className={cn(
+                'flex items-center justify-center w-[52px] h-[52px] rounded-xl transition-colors',
+                getButtonStyle()
+              )}
+            >
+              {getButtonIcon()}
+            </button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          <p className="text-xs">{getTooltip()}</p>
+        </TooltipContent>
+      </Tooltip>
+
+      <PopoverContent 
+        side="bottom" 
+        align="start"
+        className="w-72 p-0 bg-zinc-900 border-zinc-700"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className={cn(
+          "p-3 border-b border-zinc-700",
+          state.status === 'paused' && "bg-sky-500/10"
+        )}>
+          <h4 className="text-sm font-medium text-zinc-100">Workflow</h4>
+          <p className={cn(
+            "text-xs mt-0.5",
+            state.status === 'paused' ? "text-sky-400 font-medium" : "text-zinc-400"
+          )}>
+            {state.status === 'idle' && 'Ready to start'}
+            {state.status === 'running' && 'Running...'}
+            {state.status === 'paused' && '⏸ Click Continue when ready'}
+            {state.status === 'error' && 'Failed'}
+            {state.status === 'complete' && 'Completed successfully'}
+          </p>
+        </div>
+
+        {/* Steps list */}
+        <div className="p-2 max-h-[200px] overflow-y-auto">
+          {workflow.map((step) => {
+            const isCompleted = state.status !== 'idle' && 
+              (state.status === 'complete' || 
+               (state.status !== 'idle' && 'completed' in state && state.completed.includes(step.id)));
+            const isRunning = state.status === 'running' && state.currentSteps.includes(step.id);
+            const isPaused = state.status === 'paused' && state.waitingFor === step.id;
+            const isFailed = state.status === 'error' && state.failedStep === step.id;
+
+            return (
+              <div
+                key={step.id}
                 className={cn(
-                  'flex items-center justify-center w-[52px] h-[52px] rounded-xl transition-colors',
-                  getButtonStyle()
+                  'flex items-center gap-2 px-2 py-1.5 rounded text-sm',
+                  isCompleted && 'text-emerald-400',
+                  isRunning && 'text-amber-400 bg-amber-500/10',
+                  isPaused && 'text-sky-400 bg-sky-500/10',
+                  isFailed && 'text-rose-400 bg-rose-500/10',
+                  !isCompleted && !isRunning && !isPaused && !isFailed && 'text-zinc-500'
                 )}
               >
-                {getButtonIcon()}
-              </button>
-            </PopoverTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            <p className="text-xs">{getTooltip()}</p>
-          </TooltipContent>
-        </Tooltip>
+                <div className={cn(
+                  'w-2 h-2 rounded-full shrink-0',
+                  isCompleted && 'bg-emerald-400',
+                  isRunning && 'bg-amber-400 animate-pulse',
+                  isPaused && 'bg-sky-400',
+                  isFailed && 'bg-rose-400',
+                  !isCompleted && !isRunning && !isPaused && !isFailed && 'bg-zinc-600'
+                )} />
+                <span className="truncate">{step.name}</span>
+                {isRunning && <Loader2 className="w-3 h-3 animate-spin ml-auto" />}
+              </div>
+            );
+          })}
+        </div>
 
-        <PopoverContent 
-          side="bottom" 
-          align="start"
-          className="w-72 p-0 bg-zinc-900 border-zinc-700"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className={cn(
-            "p-3 border-b border-zinc-700",
-            state.status === 'paused' && "bg-sky-500/10"
-          )}>
-            <h4 className="text-sm font-medium text-zinc-100">Workflow</h4>
-            <p className={cn(
-              "text-xs mt-0.5",
-              state.status === 'paused' ? "text-sky-400 font-medium" : "text-zinc-400"
-            )}>
-              {state.status === 'idle' && 'Ready to start'}
-              {state.status === 'running' && 'Running...'}
-              {state.status === 'paused' && '⏸ Click Continue when ready'}
-              {state.status === 'error' && 'Failed'}
-              {state.status === 'complete' && 'Completed successfully'}
-            </p>
-          </div>
-
-          {/* Steps list */}
-          <div className="p-2 max-h-[200px] overflow-y-auto">
-            {workflow.map((step) => {
-              const isCompleted = state.status !== 'idle' && 
-                (state.status === 'complete' || 
-                 (state.status !== 'idle' && 'completed' in state && state.completed.includes(step.id)));
-              const isRunning = state.status === 'running' && state.currentSteps.includes(step.id);
-              const isPaused = state.status === 'paused' && state.waitingFor === step.id;
-              const isFailed = state.status === 'error' && state.failedStep === step.id;
-
-              return (
-                <div
-                  key={step.id}
-                  className={cn(
-                    'flex items-center gap-2 px-2 py-1.5 rounded text-sm',
-                    isCompleted && 'text-emerald-400',
-                    isRunning && 'text-amber-400 bg-amber-500/10',
-                    isPaused && 'text-sky-400 bg-sky-500/10',
-                    isFailed && 'text-rose-400 bg-rose-500/10',
-                    !isCompleted && !isRunning && !isPaused && !isFailed && 'text-zinc-500'
-                  )}
-                >
-                  <div className={cn(
-                    'w-2 h-2 rounded-full shrink-0',
-                    isCompleted && 'bg-emerald-400',
-                    isRunning && 'bg-amber-400 animate-pulse',
-                    isPaused && 'bg-sky-400',
-                    isFailed && 'bg-rose-400',
-                    !isCompleted && !isRunning && !isPaused && !isFailed && 'bg-zinc-600'
-                  )} />
-                  <span className="truncate">{step.name}</span>
-                  {isRunning && <Loader2 className="w-3 h-3 animate-spin ml-auto" />}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Actions */}
-          <div className="p-2 border-t border-zinc-700 flex items-center gap-2">
-            {state.status === 'idle' && (
-              <button
-                onClick={() => start(workflow)}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 rounded transition-colors"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                Start
-              </button>
-            )}
-            
-            {state.status === 'running' && (
-              <button
-                onClick={cancel}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-400 bg-amber-500/20 hover:bg-amber-500/30 rounded transition-colors"
-              >
-                <Square className="w-3 h-3 fill-current" />
-                Stop
-              </button>
-            )}
-            
-            {state.status === 'paused' && (
-              <button
-                onClick={continueWorkflow}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-sky-500 hover:bg-sky-600 rounded-lg transition-colors animate-pulse"
-              >
-                <ChevronRight className="w-4 h-4" />
-                Continue Workflow
-              </button>
-            )}
-            
-            {state.status === 'error' && (
-              <button
-                onClick={() => start(workflow)}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-400 bg-rose-500/20 hover:bg-rose-500/30 rounded transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Retry
-              </button>
-            )}
-            
-            {state.status === 'complete' && (
-              <button
-                onClick={() => start(workflow)}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 rounded transition-colors"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                Run Again
-              </button>
-            )}
-
+        {/* Actions */}
+        <div className="p-2 border-t border-zinc-700 flex items-center gap-2">
+          {state.status === 'idle' && (
             <button
-              onClick={handleConfigure}
-              className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700 rounded transition-colors"
+              onClick={() => start(workflow)}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 rounded transition-colors"
             >
-              <Settings2 className="w-4 h-4" />
+              <Play className="w-3.5 h-3.5 fill-current" />
+              Start
             </button>
-          </div>
-        </PopoverContent>
-      </Popover>
+          )}
+          
+          {state.status === 'running' && (
+            <button
+              onClick={cancel}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-400 bg-amber-500/20 hover:bg-amber-500/30 rounded transition-colors"
+            >
+              <Square className="w-3 h-3 fill-current" />
+              Stop
+            </button>
+          )}
+          
+          {state.status === 'paused' && (
+            <button
+              onClick={continueWorkflow}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-sky-500 hover:bg-sky-600 rounded-lg transition-colors animate-pulse"
+            >
+              <ChevronRight className="w-4 h-4" />
+              Continue Workflow
+            </button>
+          )}
+          
+          {state.status === 'error' && (
+            <button
+              onClick={() => start(workflow)}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-400 bg-rose-500/20 hover:bg-rose-500/30 rounded transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Retry
+            </button>
+          )}
+          
+          {state.status === 'complete' && (
+            <button
+              onClick={() => start(workflow)}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 rounded transition-colors"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              Run Again
+            </button>
+          )}
 
-      <WorkflowDrawer
-        spaceId={spaceId}
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-      />
-    </>
+          <button
+            onClick={handleConfigure}
+            className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700 rounded transition-colors"
+          >
+            <Settings2 className="w-4 h-4" />
+          </button>
+        </div>
+      </PopoverContent>
+    </Popover>
+
+    <WorkflowDrawer
+      spaceId={spaceId}
+      open={drawerOpen}
+      onOpenChange={setDrawerOpen}
+    />
   );
 }
 
