@@ -1,126 +1,125 @@
 /**
  * Workspace Tools Bridge (Renderer Side)
- * 
+ *
  * Listens for tool execution requests from main process
- * and executes them using client-side store access.
- * 
- * Note: Store imports are lazy to avoid top-level await issues.
+ * and executes them using shared workspace-actions library.
+ *
+ * Note: Uses lazy imports via workspace-actions to avoid top-level await issues.
  */
 
-// Lazy store accessors - import only when needed
-const getWorkspace = async () => {
-  try {
-    const { getWorkspaceStore } = await import('@/stores/workspace.store');
-    return getWorkspaceStore();
-  } catch (error) {
-    console.error('[workspace-tools-bridge] Failed to import workspace store:', error);
-    throw new Error(`Failed to load workspace store: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-};
+import * as WorkspaceActions from '@/lib/workspace-actions';
 
-const getSpaces = async () => {
-  try {
-    const { getSpacesStore } = await import('@/stores/spaces.store');
-    return getSpacesStore().spaces;
-  } catch (error) {
-    console.error('[workspace-tools-bridge] Failed to import spaces store:', error);
-    throw new Error(`Failed to load spaces store: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-};
-
-const getNotes = async () => {
-  try {
-    const { notesStore } = await import('@/stores/notes.store');
-    return notesStore;
-  } catch (error) {
-    console.error('[workspace-tools-bridge] Failed to import notes store:', error);
-    throw new Error(`Failed to load notes store: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-};
-
-// Tool implementations with lazy store access
+// Tool implementations using shared workspace-actions library
 const toolImplementations: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
   get_workspace_summary: async () => {
-    const workspace = await getWorkspace();
-    const spaces = await getSpaces();
-    return spaces.map(s => ({
-      id: s.id,
-      name: s.name,
-      isActive: s.isActive,
-      tabs: workspace.tabs
-        .filter(t => t.spaceId === s.id)
-        .map(t => ({ id: t.id, title: t.title, type: t.type, url: t.url }))
-    }));
+    return WorkspaceActions.getWorkspaceSummary();
   },
 
   get_active_tab: async () => {
-    const workspace = await getWorkspace();
-    const notesStore = await getNotes();
-    const activeTabId = workspace.activeTabId;
-    if (!activeTabId) return { error: 'No active tab' };
-
-    const tab = workspace.tabs.find(t => t.id === activeTabId);
-    if (!tab) return { error: 'Tab not found' };
-
-    if (tab.type === 'note') {
-      const noteId = (tab as { data?: { noteId?: string } }).data?.noteId;
-      if (!noteId) return { error: 'Note ID missing from tab' };
-      
-      const note = notesStore.notes[noteId];
-      return note 
-        ? { type: 'note', title: note.title, content: note.content } 
-        : { error: 'Note not found' };
-    }
-
-    if (tab.type === 'browser') {
-      return { 
-        type: 'browser', 
-        title: tab.title, 
-        url: (tab as { url?: string }).url,
-      };
-    }
-
-    return { type: tab.type, title: tab.title };
+    return WorkspaceActions.getActiveTab();
   },
 
   search_notes: async (args) => {
-    const notesStore = await getNotes();
     const query = (args.query as string) || '';
-    const notes = Object.values(notesStore.notes);
-    const lowerQuery = query.toLowerCase();
-    
-    return notes
-      .filter(n => 
-        n.title.toLowerCase().includes(lowerQuery) || 
-        n.content.toLowerCase().includes(lowerQuery)
-      )
-      .map(n => ({ 
-        id: n.id, 
-        title: n.title, 
-        snippet: n.content.slice(0, 200) 
-      }));
+    const spaceId = args.spaceId as string | undefined;
+    return WorkspaceActions.searchNotes(query, spaceId);
   },
 
-  list_spaces: async () => {
-    const workspace = await getWorkspace();
-    const spaces = await getSpaces();
-    return spaces.map(s => ({
-      id: s.id,
-      name: s.name,
-      isActive: s.isActive,
-      tabCount: workspace.tabs.filter(t => t.spaceId === s.id).length,
-    }));
+  list_spaces: async (args) => {
+    const includeArchived = (args.includeArchived as boolean) || false;
+    return WorkspaceActions.listSpaces(includeArchived);
   },
 
   get_note: async (args) => {
-    const notesStore = await getNotes();
     const noteId = args.noteId as string;
     if (!noteId) return { error: 'noteId required' };
-    
-    const note = notesStore.notes[noteId];
-    return note 
-      ? { id: note.id, title: note.title, content: note.content }
-      : { error: 'Note not found' };
+    return WorkspaceActions.getNote(noteId);
+  },
+
+  list_tabs: async (args) => {
+    const spaceId = args.spaceId as string | undefined;
+    return WorkspaceActions.listTabs(spaceId);
+  },
+
+  get_active_space: async () => {
+    return WorkspaceActions.getActiveSpace();
+  },
+
+  switch_space: async (args) => {
+    const spaceId = args.spaceId as string;
+    if (!spaceId) return { error: 'spaceId required' };
+    await WorkspaceActions.switchSpace(spaceId);
+    return { success: true };
+  },
+
+  create_space: async (args) => {
+    const name = args.name as string;
+    if (!name) return { error: 'name required' };
+    return WorkspaceActions.createSpace(name);
+  },
+
+  open_tab: async (args) => {
+    const spaceId = args.spaceId as string;
+    const type = args.type as string;
+    const title = (args.title as string) || type;
+    const url = args.url as string | undefined;
+    if (!spaceId || !type) return { error: 'spaceId and type required' };
+    return WorkspaceActions.openTab(spaceId, type, title, url ? { url } : undefined);
+  },
+
+  close_tab: async (args) => {
+    const tabId = args.tabId as string;
+    if (!tabId) return { error: 'tabId required' };
+    await WorkspaceActions.closeTab(tabId);
+    return { success: true };
+  },
+
+  switch_tab: async (args) => {
+    const tabId = args.tabId as string;
+    if (!tabId) return { error: 'tabId required' };
+    await WorkspaceActions.switchTab(tabId);
+    return { success: true };
+  },
+
+  list_tasks: async (args) => {
+    const spaceId = args.spaceId as string;
+    const includeArchived = (args.includeArchived as boolean) || false;
+    if (!spaceId) return { error: 'spaceId required' };
+    return WorkspaceActions.listTasks(spaceId, includeArchived);
+  },
+
+  create_task: async (args) => {
+    const spaceId = args.spaceId as string;
+    const content = args.content as string;
+    if (!spaceId || !content) return { error: 'spaceId and content required' };
+    return WorkspaceActions.createTask(spaceId, content);
+  },
+
+  toggle_task: async (args) => {
+    const taskId = args.taskId as string;
+    if (!taskId) return { error: 'taskId required' };
+    return WorkspaceActions.toggleTask(taskId);
+  },
+
+  archive_completed_tasks: async (args) => {
+    const spaceId = args.spaceId as string;
+    if (!spaceId) return { error: 'spaceId required' };
+    await WorkspaceActions.archiveCompletedTasks(spaceId);
+    return { success: true };
+  },
+
+  list_notes: async (args) => {
+    const spaceId = args.spaceId as string;
+    if (!spaceId) return { error: 'spaceId required' };
+    return WorkspaceActions.listNotes(spaceId);
+  },
+
+  create_note: async (args) => {
+    const spaceId = args.spaceId as string;
+    const title = args.title as string;
+    const content = args.content as string | undefined;
+    if (!spaceId || !title) return { error: 'spaceId and title required' };
+    return WorkspaceActions.createNote(spaceId, title, content);
   },
 };
 
@@ -144,7 +143,7 @@ export function initWorkspaceToolsBridge() {
       }
 
       const result = await implementation(args);
-      
+
       // Send response back to main
       window.electron.send('workspace-tools:response', {
         requestId,

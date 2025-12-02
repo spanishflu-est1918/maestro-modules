@@ -9,6 +9,7 @@
 
 import { loadModule, getMaestroApp } from '@/lib/maestro-sdk';
 import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modules';
+import { initMcpBridge } from '@/lib/mcp/bridge';
 import { getSettingsStore } from '@/stores/settings.store';
 import { AVAILABLE_MODULES } from '@/lib/module-registry-v2';
 
@@ -25,6 +26,10 @@ import AgentsModule from './agents/AgentsModule';
 import VaultModule from './vault/VaultModule';
 import PerformanceModule from './performance/PerformanceModule';
 import FavouritesModule from './favourites/FavouritesModule';
+import WorkspaceMcpModule from './workspace-mcp/WorkspaceMcpModule';
+
+// MCP bridge cleanup function
+let mcpBridgeCleanup: (() => void) | null = null;
 
 import type { ModuleManifestV2 } from '@/lib/maestro-sdk/types';
 import type { MaestroModule } from '@/lib/maestro-sdk/MaestroModule';
@@ -53,12 +58,15 @@ const MODULE_CLASSES: Record<string, ModuleConstructor> = {
 export async function initializeModules(): Promise<void> {
   console.log('[Modules] Initializing v2 modules...');
 
+  // Initialize MCP bridge before loading modules (so modules can register MCP tools)
+  mcpBridgeCleanup = initMcpBridge();
+
   const settings = getSettingsStore();
 
   // Load only enabled modules
   for (const moduleInfo of AVAILABLE_MODULES) {
     const isEnabled = settings.enabledModules[moduleInfo.id] ?? true;
-    
+
     if (isEnabled) {
       const ModuleClass = MODULE_CLASSES[moduleInfo.id];
       if (!ModuleClass) {
@@ -103,12 +111,30 @@ export async function initializeModules(): Promise<void> {
     description: 'Cross-space starred tasks',
   });
 
+  // Load Workspace MCP module (exposes workspace actions as MCP tools)
+  await loadModule(WorkspaceMcpModule, {
+    id: 'workspace-mcp',
+    name: 'Workspace MCP',
+    version: '1.0.0',
+    description: 'Exposes workspace actions as MCP tools for AI assistants',
+  });
+
   console.log('[Modules] Built-in modules loaded');
 
   // Load external modules from ~/.maestro/modules/
   await initializeExternalModules();
 
   console.log('[Modules] All modules loaded');
+}
+
+/**
+ * Cleanup MCP bridge (called on app shutdown)
+ */
+export function cleanupMcpBridge(): void {
+  if (mcpBridgeCleanup) {
+    mcpBridgeCleanup();
+    mcpBridgeCleanup = null;
+  }
 }
 
 // Re-export v2 SDK for convenience
