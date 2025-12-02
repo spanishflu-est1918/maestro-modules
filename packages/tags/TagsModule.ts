@@ -2,7 +2,7 @@
  * Tags Module (v2)
  *
  * Provides tag management for spaces:
- * - SpaceWidget: Tag selector in SpaceCard header (via direct import, not registry)
+ * - SpaceWidget: Tag selector in SpaceCard/SpacePane header
  * - StatusBar: Tag filter in the top bar
  * - Commands: Quick tag operations
  *
@@ -11,9 +11,19 @@
 
 import { MaestroModule } from '@/lib/maestro-sdk';
 import { TagFilter } from './TagFilter';
+import { TagSelector } from './TagSelector';
 
 export default class TagsModule extends MaestroModule {
   async onload() {
+    // Register tag selector as header widget
+    this.registerSpaceWidget({
+      id: 'tag-selector',
+      component: TagSelector,
+      section: 'header',
+      order: 100, // Last in header
+      collapsible: false,
+    });
+
     // Register the tag filter as a status bar item (left side)
     this.addStatusBarItem({
       id: 'tag-filter',

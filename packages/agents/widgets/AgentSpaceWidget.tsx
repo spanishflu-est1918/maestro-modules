@@ -2,6 +2,7 @@
  * Agent Space Widget
  *
  * Shows agent sessions in the SpaceCard sidebar.
+ * Only renders when the space has a connected repository.
  */
 
 import { useMemo, useCallback } from 'react';
@@ -9,6 +10,7 @@ import { Bot, ExternalLink, AlertCircle } from 'lucide-react';
 import { useAgentSessionsForSpace, formatTimeAgo } from '../hooks';
 import { getAgentLabel } from '../constants';
 import { windowsActions } from '@/stores/windows.store';
+import { useSpacesStore } from '@/stores/spaces.store';
 import type { AgentSession } from '../shared/types';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +19,10 @@ interface AgentSpaceWidgetProps {
 }
 
 export function AgentSpaceWidget({ spaceId }: AgentSpaceWidgetProps) {
+  const { spaces } = useSpacesStore();
+  const space = spaces.find((s) => s.id === spaceId);
+  const hasRepo = Boolean(space?.repo?.path);
+
   const sessions = useAgentSessionsForSpace(spaceId);
 
   const handleJumpToTerminal = useCallback((session: AgentSession) => {
@@ -24,6 +30,11 @@ export function AgentSpaceWidget({ spaceId }: AgentSpaceWidgetProps) {
       windowsActions.openWindow(session.terminalTabId, 'floating');
     }
   }, []);
+
+  // Don't render widget if no repo is connected
+  if (!hasRepo) {
+    return null;
+  }
 
   if (sessions.length === 0) {
     return (

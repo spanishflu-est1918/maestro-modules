@@ -7,7 +7,7 @@
  * Also loads external modules from ~/.maestro/modules/
  */
 
-import { loadModule } from '@/lib/maestro-sdk';
+import { loadModule, getMaestroApp } from '@/lib/maestro-sdk';
 import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modules';
 import { getSettingsStore } from '@/stores/settings.store';
 import { AVAILABLE_MODULES } from '@/lib/module-registry-v2';
@@ -23,7 +23,6 @@ import WhatsNextModule from './whats-next/WhatsNextModule';
 import TagsModule from './tags/TagsModule';
 import AgentsModule from './agents/AgentsModule';
 import VaultModule from './vault/VaultModule';
-import SpaceNotesModule from './space-notes/SpaceNotesModule';
 import PerformanceModule from './performance/PerformanceModule';
 import FavouritesModule from './favourites/FavouritesModule';
 
@@ -86,14 +85,6 @@ export async function initializeModules(): Promise<void> {
     name: 'Vault',
     version: '1.0.0',
     description: 'Manage archived spaces',
-  });
-
-  // Load Space Notes module
-  await loadModule(SpaceNotesModule, {
-    id: 'space-notes',
-    name: 'Space Notes',
-    version: '1.0.0',
-    description: 'Rich text notes for each space',
   });
 
   // Load Performance module

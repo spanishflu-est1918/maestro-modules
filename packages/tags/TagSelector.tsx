@@ -5,7 +5,7 @@
  * Used as a SpaceWidget in the SpaceCard header.
  */
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { Plus, Check, X } from 'lucide-react';
 import { useTagsStore, tagsActions } from '@/stores/tags.store';
 import { useSpacesStore, spacesActions } from '@/stores/spaces.store';
@@ -21,22 +21,18 @@ export function TagSelector({ spaceId, className }: SpaceWidgetProps) {
   const space = spaces.find((s) => s.id === spaceId);
   const { tags: availableTags } = useTagsStore();
 
-  if (!space) return null;
-
-  const spaceTags = space.tags || [];
+  // All hooks must be called before any early returns
   const [isOpen, setIsOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [newTagName, setNewTagName] = useState('');
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
 
-  const handleToggleTag = useCallback(
-    (tagId: string) => {
-      spacesActions.toggleTag(spaceId, tagId);
-    },
-    [spaceId]
-  );
+  // Handler functions - React Compiler handles memoization
+  const handleToggleTag = (tagId: string) => {
+    spacesActions.toggleTag(spaceId, tagId);
+  };
 
-  const handleCreateTag = useCallback(() => {
+  const handleCreateTag = () => {
     if (newTagName.trim()) {
       const tag = tagsActions.addTag(newTagName.trim(), TAG_COLOR_PALETTE[selectedColorIndex]);
       spacesActions.addTag(spaceId, tag.id);
@@ -44,14 +40,16 @@ export function TagSelector({ spaceId, className }: SpaceWidgetProps) {
       setIsCreating(false);
       setSelectedColorIndex((prev) => (prev + 1) % TAG_COLOR_PALETTE.length);
     }
-  }, [newTagName, selectedColorIndex, spaceId]);
+  };
 
-  const handleRemoveTag = useCallback(
-    (tagId: string) => {
-      spacesActions.removeTag(spaceId, tagId);
-    },
-    [spaceId]
-  );
+  const handleRemoveTag = (tagId: string) => {
+    spacesActions.removeTag(spaceId, tagId);
+  };
+
+  // Early return after all hooks
+  if (!space) return null;
+
+  const spaceTags = space.tags || [];
 
   // Get tag objects for the space's tags
   const spaceTagObjects = availableTags.filter((t) => spaceTags.includes(t.id));
