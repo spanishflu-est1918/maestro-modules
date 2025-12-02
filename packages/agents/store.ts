@@ -24,16 +24,6 @@ interface AgentStoreState {
 // Store will be initialized by the module
 let agentStorage: PersistWithHistoryResult<AgentStoreState> | null = null;
 
-// Create a dummy history for before initialization (prevents hook violations)
-const dummyState = proxy<AgentStoreState>({
-  sessions: {},
-  connectedRepos: {},
-  isLoading: false,
-  isInitialized: false,
-  error: null,
-});
-const dummyHistory = proxyWithHistory(dummyState);
-
 // Initialize store
 export async function initAgentStore(): Promise<void> {
   agentStorage = await persistWithHistory<AgentStoreState>(
