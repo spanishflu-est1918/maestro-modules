@@ -2,25 +2,24 @@ import { useMemo, useCallback } from 'react';
 import { FolderGit2, Loader2, Monitor, Smartphone } from 'lucide-react';
 import { useAgentSessionsWithLoading } from '../hooks/useAgentSessions';
 import { windowsActions } from '@/stores/windows.store';
+import { useSpacesStore } from '@/stores/spaces.store';
 import { AgentTypeIcon, AGENT_TYPE_COLORS } from '../agent-icons';
 import type { AgentSession } from '../shared/types';
-import type { Space } from '@/types';
+import type { SpaceWidgetProps } from '@/lib/maestro-sdk';
 import { cn } from '@/lib/utils';
 
-interface AgentStatusRowProps {
-  space: Space;
-}
-
-export function AgentStatusRow({ space }: AgentStatusRowProps) {
-  const { sessions, isLoading, isInitialized } = useAgentSessionsWithLoading(space.id);
+export function AgentStatusRow({ spaceId }: SpaceWidgetProps) {
+  const { spaces } = useSpacesStore();
+  const space = spaces.find(s => s.id === spaceId);
+  const { sessions, isLoading, isInitialized } = useAgentSessionsWithLoading(spaceId);
 
   // Don't render if module not loaded yet (prevents hook violations during init)
   if (!isInitialized) {
     return null;
   }
 
-  // Don't render if no connected repo
-  if (!space.repo) {
+  // Don't render if no space or no connected repo
+  if (!space || !space.repo) {
     return null;
   }
 

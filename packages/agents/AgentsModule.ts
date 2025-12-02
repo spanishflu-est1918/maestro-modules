@@ -12,6 +12,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { AgentTab } from './components/AgentTab';
 import { LaunchAgentAction } from './components/LaunchAgentAction';
 import { AgentSpaceWidget } from './widgets/AgentSpaceWidget';
+import { AgentStatusRow } from './components/AgentStatusRow';
 import { getAgentLabel, getLaunchableAgents } from './constants';
 import { agentStoreActions, initAgentStore } from './store';
 import type { AgentType } from './shared/types';
@@ -42,6 +43,15 @@ export default class AgentsModule extends MaestroModule {
       collapsible: true,
       label: 'Agents',
       icon: 'Bot',
+    });
+
+    // Register agent status row (footer widget showing repo + agents)
+    this.registerSpaceWidget({
+      id: 'agents-status',
+      component: AgentStatusRow,
+      section: 'footer',
+      order: 1,
+      collapsible: false,
     });
 
     // Register space action (launch agent dropdown in header)
