@@ -26,7 +26,7 @@ export default class WhatsNextModule extends MaestroModule {
     this.addCommand({
       id: 'set-focus',
       name: "Set What's Next",
-      shortcut: 'Cmd+Shift+N',
+      shortcut: 'Cmd+Shift+W',
       callback: () => this.focusNextInput(),
     });
 
