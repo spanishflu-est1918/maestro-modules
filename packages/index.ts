@@ -19,6 +19,7 @@ import OrchestratorModule from './orchestrator/OrchestratorModule';
 import CopilotModule from './copilot/CopilotModule';
 import WhatsNextModule from './whats-next/WhatsNextModule';
 import TagsModule from './tags/TagsModule';
+import AgentsModule from './agents/AgentsModule';
 
 /**
  * Load all modules at startup
@@ -80,6 +81,14 @@ export async function initializeModules(): Promise<void> {
     id: 'tags',
     name: 'Tags',
     version: '1.0.0',
+  });
+
+  // Load Agents module
+  await loadModule(AgentsModule, {
+    id: 'agents',
+    name: 'Agents',
+    version: '2.0.0',
+    description: 'AI agent integration for Claude Code, Codex CLI, and Gemini CLI',
   });
 
   console.log('[Modules] Built-in modules loaded');

@@ -8,7 +8,7 @@
 
 import { useCallback } from 'react';
 import { TerminalPanel } from '@/components/Terminal/TerminalPanel';
-import { AgentTerminal } from '@/components/Terminal/AgentTerminal';
+import { AgentTerminal } from '@/modules/agents/components/AgentTerminal';
 import { useAppStore, appActions } from '@/stores/workspace.store';
 import { useSpacesStore } from '@/stores/spaces.store';
 import type { TerminalState } from '@/components/Terminal/terminal.utils';
