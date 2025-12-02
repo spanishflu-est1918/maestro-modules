@@ -9,6 +9,8 @@
 
 import { loadModule } from '@/lib/maestro-sdk';
 import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modules';
+import { getSettingsStore } from '@/stores/settings.store';
+import { AVAILABLE_MODULES } from '@/lib/module-registry-v2';
 
 // v2 Module Classes
 import TasksModule from './tasks/TasksModule';
@@ -25,75 +27,50 @@ import SpaceNotesModule from './space-notes/SpaceNotesModule';
 import PerformanceModule from './performance/PerformanceModule';
 import FavouritesModule from './favourites/FavouritesModule';
 
+// Module class map
+const MODULE_CLASSES: Record<string, any> = {
+  tasks: TasksModule,
+  notes: NotesModule,
+  terminal: TerminalModule,
+  browser: BrowserModule,
+  copilot: CopilotModule,
+  orchestrator: OrchestratorModule,
+  'whats-next': WhatsNextModule,
+  tags: TagsModule,
+  agents: AgentsModule,
+};
+
 /**
  * Load all modules at startup
  */
 export async function initializeModules(): Promise<void> {
   console.log('[Modules] Initializing v2 modules...');
 
-  // Load built-in Tasks module
-  await loadModule(TasksModule, {
-    id: 'tasks',
-    name: 'Tasks',
-    version: '2.0.0',
-  });
+  const settings = getSettingsStore();
 
-  // Load built-in Notes module
-  await loadModule(NotesModule, {
-    id: 'notes',
-    name: 'Notes',
-    version: '2.0.0',
-  });
+  // Load only enabled modules
+  for (const moduleInfo of AVAILABLE_MODULES) {
+    const isEnabled = settings.enabledModules[moduleInfo.id] ?? true;
+    
+    if (isEnabled) {
+      const ModuleClass = MODULE_CLASSES[moduleInfo.id];
+      if (!ModuleClass) {
+        console.warn(`[Modules] No class found for module: ${moduleInfo.id}`);
+        continue;
+      }
 
-  // Load Terminal module
-  await loadModule(TerminalModule, {
-    id: 'terminal',
-    name: 'Terminal',
-    version: '2.0.0',
-  });
+      await loadModule(ModuleClass, {
+        id: moduleInfo.id,
+        name: moduleInfo.name,
+        version: '2.0.0',
+        description: moduleInfo.description,
+      });
 
-  // Load Browser module
-  await loadModule(BrowserModule, {
-    id: 'browser',
-    name: 'Browser',
-    version: '2.0.0',
-  });
-
-  // Load Copilot module
-  await loadModule(CopilotModule, {
-    id: 'copilot',
-    name: 'Copilot',
-    version: '2.0.0',
-  });
-
-  // Load Orchestrator module
-  await loadModule(OrchestratorModule, {
-    id: 'orchestrator',
-    name: 'Orchestrator',
-    version: '1.0.0',
-  });
-
-  // Load What's Next module
-  await loadModule(WhatsNextModule, {
-    id: 'whats-next',
-    name: "What's Next",
-    version: '1.0.0',
-  });
-
-  // Load Tags module
-  await loadModule(TagsModule, {
-    id: 'tags',
-    name: 'Tags',
-    version: '1.0.0',
-  });
-
-  // Load Agents module
-  await loadModule(AgentsModule, {
-    id: 'agents',
-    name: 'Agents',
-    version: '2.0.0',
-    description: 'AI agent integration for Claude Code, Codex CLI, and Gemini CLI',
-  });
+      console.log(`[Modules] Loaded: ${moduleInfo.id}`);
+    } else {
+      console.log(`[Modules] Skipped (disabled): ${moduleInfo.id}`);
+    }
+  }
 
   // Load Vault module (archived spaces)
   await loadModule(VaultModule, {
