@@ -1,6 +1,7 @@
-import { proxy, useSnapshot, subscribe } from 'valtio';
+import { useSnapshot } from 'valtio';
 import { copilotDB, type Conversation } from './copilot-db';
 import type { Message } from 'ai';
+import type { PersistWithHistoryResult } from '@/lib/persist-with-history';
 
 export type CopilotProvider = 'claude-code' | 'openrouter';
 
@@ -22,71 +23,28 @@ interface CopilotState {
 const secureStoreAvailable =
   typeof window !== 'undefined' && typeof window.secureStore?.getOpenRouterKey === 'function';
 
-// Create store with valtio proxy
-export const copilotStore = proxy<CopilotState>({
-  activeConversationId: null,
-  conversations: [],
-  isConfigured: false,
-  provider: 'claude-code',
-  model: 'sonnet',
-  openRouterKey: null,
-  openRouterModel: 'anthropic/claude-3.5-sonnet',
-});
+// Store will be initialized by the module
+let copilotStorage: PersistWithHistoryResult<CopilotState> | null = null;
 
-// Persistence using module storage API
-let saveTimeout: NodeJS.Timeout | undefined;
-
-async function loadPersisted() {
-  if (typeof window === 'undefined' || !window.copilotModule) return;
+// Initialize store from module
+export async function initCopilotStore(
+  storage: PersistWithHistoryResult<CopilotState>
+): Promise<void> {
+  copilotStorage = storage;
   
-  try {
-    const data = await window.copilotModule.loadData<Partial<CopilotState>>();
-    if (data) {
-      if (data.isConfigured !== undefined) copilotStore.isConfigured = data.isConfigured;
-      if (data.provider) copilotStore.provider = data.provider;
-      if (data.model) copilotStore.model = data.model;
-      if (data.openRouterModel) copilotStore.openRouterModel = data.openRouterModel;
-      console.log('[Copilot] Loaded persisted data from module storage');
-    }
-  } catch (err) {
-    console.error('[Copilot] Failed to load persisted data:', err);
-  }
-}
-
-async function savePersisted() {
-  if (typeof window === 'undefined' || !window.copilotModule) return;
-  
-  try {
-    await window.copilotModule.saveData({
-      isConfigured: copilotStore.isConfigured,
-      provider: copilotStore.provider,
-      model: copilotStore.model,
-      openRouterModel: copilotStore.openRouterModel,
-    });
-  } catch (err) {
-    console.error('[Copilot] Failed to save persisted data:', err);
-  }
-}
-
-function debouncedSave() {
-  clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(() => {
-    void savePersisted();
-  }, 500);
-}
-
-// Subscribe to store changes
-subscribe(copilotStore, () => {
-  debouncedSave();
-});
-
-// Initialize persistence - load data and start watching
-export async function initCopilotPersistence() {
-  await loadPersisted();
   // Hydrate OpenRouter key from keychain
   await hydrateOpenRouterKey();
+  
   // Load conversations
   await copilotActions.loadConversations();
+}
+
+// Getter for store
+export function getCopilotStore() {
+  if (!copilotStorage) {
+    throw new Error('[Copilot] Store not initialized. Call initCopilotStore first.');
+  }
+  return copilotStorage.history.value;
 }
 
 // Hydrate OpenRouter key from keychain
@@ -96,7 +54,7 @@ async function hydrateOpenRouterKey() {
   try {
     const key = await window.secureStore.getOpenRouterKey();
     if (key) {
-      copilotStore.openRouterKey = key;
+      copilotStorage!.history.value.openRouterKey = key;
       console.log('[Copilot] Loaded OpenRouter key from keychain');
     }
   } catch (err) {
@@ -107,15 +65,15 @@ async function hydrateOpenRouterKey() {
 export const copilotActions = {
 
   setProvider(provider: CopilotProvider) {
-    copilotStore.provider = provider;
+    copilotStorage!.history.value.provider = provider;
   },
 
   setModel(model: 'opus' | 'sonnet' | 'haiku') {
-    copilotStore.model = model;
+    copilotStorage!.history.value.model = model;
   },
 
   async setOpenRouterKey(key: string) {
-    copilotStore.openRouterKey = key;
+    copilotStorage!.history.value.openRouterKey = key;
     // Persist to keychain
     if (secureStoreAvailable) {
       try {
@@ -131,7 +89,7 @@ export const copilotActions = {
   },
 
   setOpenRouterModel(model: string) {
-    copilotStore.openRouterModel = model;
+    copilotStorage!.history.value.openRouterModel = model;
   },
 
   async completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
@@ -143,12 +101,12 @@ export const copilotActions = {
       model: options?.openRouterModel 
     });
     
-    copilotStore.provider = provider;
+    copilotStorage!.history.value.provider = provider;
     
     if (provider === 'openrouter') {
       console.log('[Copilot] Provider is openrouter, checking for key...');
       if (options?.openRouterKey) {
-        copilotStore.openRouterKey = options.openRouterKey;
+        copilotStorage!.history.value.openRouterKey = options.openRouterKey;
         console.log('[Copilot] Saving OpenRouter key...');
         await copilotActions.setOpenRouterKey(options.openRouterKey);
         console.log('[Copilot] Key save completed');
@@ -156,23 +114,23 @@ export const copilotActions = {
         console.warn('[Copilot] No OpenRouter key provided in options!');
       }
       if (options?.openRouterModel) {
-        copilotStore.openRouterModel = options.openRouterModel;
+        copilotStorage!.history.value.openRouterModel = options.openRouterModel;
         console.log('[Copilot] Saved OpenRouter model:', options.openRouterModel);
       }
     }
     
-    copilotStore.isConfigured = true;
-    console.log('[Copilot] Setup complete! isConfigured:', copilotStore.isConfigured);
+    copilotStorage!.history.value.isConfigured = true;
+    console.log('[Copilot] Setup complete! isConfigured:', copilotStorage!.history.value.isConfigured);
     
     // Force immediate save instead of waiting for debounced save
-    await savePersisted();
+    await copilotStorage!.save();
   },
 
   resetSetup() {
-    copilotStore.isConfigured = false;
-    copilotStore.provider = 'claude-code';
-    copilotStore.openRouterKey = null;
-    copilotStore.openRouterModel = 'anthropic/claude-3.5-sonnet';
+    copilotStorage!.history.value.isConfigured = false;
+    copilotStorage!.history.value.provider = 'claude-code';
+    copilotStorage!.history.value.openRouterKey = null;
+    copilotStorage!.history.value.openRouterModel = 'anthropic/claude-3.5-sonnet';
     // Clear keychain
     if (secureStoreAvailable) {
       void window.secureStore.deleteOpenRouterKey().catch(console.error);
@@ -182,37 +140,44 @@ export const copilotActions = {
   async createNewConversation() {
     const id = crypto.randomUUID();
     const conversation = await copilotDB.createConversation(id);
-    copilotStore.conversations.unshift(conversation);
-    copilotStore.activeConversationId = id;
+    copilotStorage!.history.value.conversations.unshift(conversation);
+    copilotStorage!.history.value.activeConversationId = id;
+    await copilotStorage!.save();
     return id;
   },
 
   async loadConversations() {
     const conversations = await copilotDB.listConversations();
     // Sort by updated desc
-    copilotStore.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+    copilotStorage!.history.value.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+    await copilotStorage!.save();
   },
 
   async deleteConversation(id: string) {
     await copilotDB.deleteConversation(id);
-    copilotStore.conversations = copilotStore.conversations.filter((c) => c.id !== id);
-    if (copilotStore.activeConversationId === id) {
-      copilotStore.activeConversationId = null;
+    copilotStorage!.history.value.conversations = copilotStorage!.history.value.conversations.filter((c) => c.id !== id);
+    if (copilotStorage!.history.value.activeConversationId === id) {
+      copilotStorage!.history.value.activeConversationId = null;
     }
+    await copilotStorage!.save();
   },
 
   setActiveConversation(id: string) {
-    copilotStore.activeConversationId = id;
+    copilotStorage!.history.value.activeConversationId = id;
+    copilotStorage!.save();
   },
 
   async saveMessage(message: Message) {
-    if (!copilotStore.activeConversationId) return;
-    await copilotDB.saveMessage(copilotStore.activeConversationId, message);
+    if (!copilotStorage!.history.value.activeConversationId) return;
+    await copilotDB.saveMessage(copilotStorage!.history.value.activeConversationId, message);
     // Refresh conversations list to update timestamps/titles
     await this.loadConversations();
   },
 };
 
 export function useCopilotStore() {
-  return useSnapshot(copilotStore);
+  if (!copilotStorage) {
+    throw new Error('[Copilot] Store not initialized. Call initCopilotStore first.');
+  }
+  return useSnapshot(copilotStorage.history).value;
 }
