@@ -24,6 +24,16 @@ interface AgentStoreState {
 // Store will be initialized by the module
 let agentStorage: PersistWithHistoryResult<AgentStoreState> | null = null;
 
+// Create a dummy history for before initialization (prevents hook violations)
+const dummyState = proxy<AgentStoreState>({
+  sessions: {},
+  connectedRepos: {},
+  isLoading: false,
+  isInitialized: false,
+  error: null,
+});
+const dummyHistory = proxyWithHistory(dummyState);
+
 // Initialize store
 export async function initAgentStore(): Promise<void> {
   agentStorage = await persistWithHistory<AgentStoreState>(
@@ -63,7 +73,9 @@ function getAgentStore() {
 
 export function useAgentStore() {
   if (!agentStorage) {
-    // Return safe default state before module initializes
+    // Module not loaded yet - component shouldn't render
+    // This indicates AgentStatusRow is rendering before AgentsModule loads
+    console.warn('[AgentStore] Hook called before module initialized');
     return {
       sessions: {},
       connectedRepos: {},
