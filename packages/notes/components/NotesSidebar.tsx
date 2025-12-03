@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { notesStore, notesActions, notesComputed, TreeNode } from '@/stores/notes.store';
+import type { TreeNode } from '@/stores/notes.store';
+import { notesStore, notesActions, notesComputed } from '@/stores/notes.store';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {

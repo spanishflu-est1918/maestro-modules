@@ -28,10 +28,10 @@ export default class PerformanceModule extends MaestroModule {
       order: 100,
     });
 
-    console.log('[PerformanceModule] Loaded');
+    console.debug('[PerformanceModule] Loaded');
   }
 
   onunload() {
-    console.log('[PerformanceModule] Unloaded');
+    console.debug('[PerformanceModule] Unloaded');
   }
 }

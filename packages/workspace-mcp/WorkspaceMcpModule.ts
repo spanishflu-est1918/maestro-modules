@@ -631,10 +631,10 @@ export default class WorkspaceMcpModule extends MaestroModule {
       },
     });
 
-    console.log('[WorkspaceMcpModule] Loaded - workspace MCP tools registered');
+    console.debug('[WorkspaceMcpModule] Loaded - workspace MCP tools registered');
   }
 
   onunload(): void {
-    console.log('[WorkspaceMcpModule] Unloaded');
+    console.debug('[WorkspaceMcpModule] Unloaded');
   }
 }

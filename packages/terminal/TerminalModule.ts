@@ -30,11 +30,11 @@ export default class TerminalModule extends MaestroModule {
       callback: () => this.openNewTerminal(),
     });
 
-    console.log('[TerminalModule] Loaded');
+    console.debug('[TerminalModule] Loaded');
   }
 
   onunload() {
-    console.log('[TerminalModule] Unloaded');
+    console.debug('[TerminalModule] Unloaded');
   }
 
   private openNewTerminal() {

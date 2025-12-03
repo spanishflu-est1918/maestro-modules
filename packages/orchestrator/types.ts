@@ -4,8 +4,7 @@
  * Re-exports core types and defines module-specific types.
  */
 
-// Re-export core types from shared types
-export type {
+import type {
   WorkflowStep,
   WorkflowStepType,
   DockerStepConfig,
@@ -13,12 +12,21 @@ export type {
   WorkflowExecutionState,
 } from '@/types';
 
+// Re-export core types from shared types
+export type {
+  WorkflowStep,
+  WorkflowStepType,
+  DockerStepConfig,
+  TerminalStepConfig,
+  WorkflowExecutionState,
+};
+
 /**
  * Runtime state for workflow execution
  */
 export interface WorkflowRunState {
   /** Current execution state */
-  state: import('@/types').WorkflowExecutionState;
+  state: WorkflowExecutionState;
   /** Terminal tab IDs spawned during this run */
   spawnedTerminals: string[];
   /** Steps that failed (for partial completion) */
@@ -40,7 +48,7 @@ export interface StepExecutionContext {
   /** Space ID */
   spaceId: string;
   /** Step being executed */
-  step: import('@/types').WorkflowStep;
+  step: WorkflowStep;
   /** Emit progress/status updates */
   emit: (event: WorkflowEvent) => void;
   /** Connected repo path (for cwd resolution) */

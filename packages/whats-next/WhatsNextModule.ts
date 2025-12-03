@@ -30,11 +30,11 @@ export default class WhatsNextModule extends MaestroModule {
       callback: () => this.focusNextInput(),
     });
 
-    console.log('[WhatsNextModule] Loaded');
+    console.debug('[WhatsNextModule] Loaded');
   }
 
   onunload() {
-    console.log('[WhatsNextModule] Unloaded');
+    console.debug('[WhatsNextModule] Unloaded');
   }
 
   private focusNextInput() {

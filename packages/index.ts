@@ -7,7 +7,8 @@
  * Also loads external modules from ~/.maestro/modules/
  */
 
-import { loadModule, getMaestroApp } from '@/lib/maestro-sdk';
+import type { getMaestroApp } from '@/lib/maestro-sdk';
+import { loadModule } from '@/lib/maestro-sdk';
 import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modules';
 import { initMcpBridge } from '@/lib/mcp/bridge';
 import { getSettingsStore } from '@/stores/settings.store';
@@ -70,7 +71,7 @@ export type ProgressCallback = (progress: LoadingProgress) => void;
  * Load all modules at startup with progress tracking
  */
 export async function initializeModules(onProgress?: ProgressCallback): Promise<void> {
-  console.log('[Modules] Initializing v2 modules...');
+  console.debug('[Modules] Initializing v2 modules...');
 
   const settings = getSettingsStore();
 
@@ -110,7 +111,7 @@ export async function initializeModules(onProgress?: ProgressCallback): Promise<
   // Phase 1: Initialize MCP bridge (non-blocking for modules, runs in background)
   updateProgress('mcp-bridge');
   mcpBridgeCleanup = initMcpBridge();
-  console.log('[Modules] MCP bridge initialized');
+  console.debug('[Modules] MCP bridge initialized');
 
   // Phase 2: Load enabled user-configurable modules
   updateProgress('modules');
@@ -133,7 +134,7 @@ export async function initializeModules(onProgress?: ProgressCallback): Promise<
         description: moduleInfo.description,
       });
       updateProgress('modules', moduleInfo.id, 'complete');
-      console.log(`[Modules] Loaded: ${moduleInfo.id}`);
+      console.debug(`[Modules] Loaded: ${moduleInfo.id}`);
     } catch (err) {
       console.error(`[Modules] Failed to load ${moduleInfo.id}:`, err);
       updateProgress('modules', moduleInfo.id, 'error');
@@ -152,14 +153,14 @@ export async function initializeModules(onProgress?: ProgressCallback): Promise<
         description: coreModule.description,
       });
       updateProgress('modules', coreModule.id, 'complete');
-      console.log(`[Modules] Loaded core: ${coreModule.id}`);
+      console.debug(`[Modules] Loaded core: ${coreModule.id}`);
     } catch (err) {
       console.error(`[Modules] Failed to load core module ${coreModule.id}:`, err);
       updateProgress('modules', coreModule.id, 'error');
     }
   }
 
-  console.log('[Modules] Built-in modules loaded');
+  console.debug('[Modules] Built-in modules loaded');
 
   // Phase 3: Load external modules (non-blocking, can run in parallel)
   updateProgress('external');
@@ -167,7 +168,7 @@ export async function initializeModules(onProgress?: ProgressCallback): Promise<
 
   // Phase 4: Complete
   updateProgress('complete');
-  console.log('[Modules] All modules loaded');
+  console.debug('[Modules] All modules loaded');
 }
 
 /**

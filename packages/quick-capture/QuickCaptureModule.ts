@@ -27,11 +27,11 @@ export default class QuickCaptureModule extends MaestroModule {
       callback: () => this.openQuickCapture(),
     });
 
-    console.log('[QuickCaptureModule] Loaded');
+    console.debug('[QuickCaptureModule] Loaded');
   }
 
   onunload() {
-    console.log('[QuickCaptureModule] Unloaded');
+    console.debug('[QuickCaptureModule] Unloaded');
   }
 
   private openQuickCapture() {

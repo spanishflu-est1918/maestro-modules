@@ -127,7 +127,7 @@ function SetupViews({
         initialKey={tempApiKey}
         onComplete={async (key) => {
           try {
-            console.log('[SetupViews] Saving key immediately, length:', key.length);
+            console.debug('[SetupViews] Saving key immediately, length:', key.length);
             // Save key to keychain RIGHT NOW, before navigating
             await copilotActions.setOpenRouterKey(key);
             setTempApiKey(key);
@@ -149,13 +149,13 @@ function SetupViews({
         initialModel={openRouterModel}
         onComplete={async (model) => {
           try {
-            console.log('[CopilotSetupDrawer] Starting setup with model:', model);
-            console.log('[CopilotSetupDrawer] tempApiKey:', tempApiKey ? `present (length: ${tempApiKey.length})` : 'MISSING!');
+            console.debug('[CopilotSetupDrawer] Starting setup with model:', model);
+            console.debug('[CopilotSetupDrawer] tempApiKey:', tempApiKey ? `present (length: ${tempApiKey.length})` : 'MISSING!');
             await copilotActions.completeSetup('openrouter', {
               openRouterKey: tempApiKey,
               openRouterModel: model,
             });
-            console.log('[CopilotSetupDrawer] Setup completed successfully');
+            console.debug('[CopilotSetupDrawer] Setup completed successfully');
             onComplete();
           } catch (err) {
             console.error('[CopilotSetupDrawer] Setup failed:', err);

@@ -38,11 +38,11 @@ export default class FavouritesModule extends MaestroModule {
       callback: () => this.toggleFavourites(),
     });
 
-    console.log('[FavouritesModule] Loaded');
+    console.debug('[FavouritesModule] Loaded');
   }
 
   onunload() {
-    console.log('[FavouritesModule] Unloaded');
+    console.debug('[FavouritesModule] Unloaded');
   }
 
   private toggleFavourites() {

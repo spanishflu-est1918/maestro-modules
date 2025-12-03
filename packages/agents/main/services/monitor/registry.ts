@@ -34,7 +34,7 @@ export class AgentRegistry extends EventEmitter {
       this.sessions.set(session.id, session);
     }
     
-    console.log(`[AgentRegistry] Loaded ${persisted.length} sessions from disk`);
+    console.debug(`[AgentRegistry] Loaded ${persisted.length} sessions from disk`);
   }
 
   // ============================================
@@ -43,12 +43,12 @@ export class AgentRegistry extends EventEmitter {
 
   connectRepo(repo: ConnectedRepo): void {
     this.repos.set(repo.absolutePath, repo);
-    console.log(`[AgentRegistry] Connected repo: ${repo.absolutePath} -> Space ${repo.spaceId}`);
+    console.debug(`[AgentRegistry] Connected repo: ${repo.absolutePath} -> Space ${repo.spaceId}`);
   }
 
   disconnectRepo(absolutePath: string): void {
     this.repos.delete(absolutePath);
-    console.log(`[AgentRegistry] Disconnected repo: ${absolutePath}`);
+    console.debug(`[AgentRegistry] Disconnected repo: ${absolutePath}`);
   }
 
   isRepoConnected(projectPath: string): boolean {
@@ -107,7 +107,7 @@ export class AgentRegistry extends EventEmitter {
       this.sessions.set(sessionId, session);
       this.persistence.saveSession(session);
       this.emit('session:created', session);
-      console.log(`[AgentRegistry] Created session: ${sessionId} for ${agentType} at ${projectPath}`);
+      console.debug(`[AgentRegistry] Created session: ${sessionId} for ${agentType} at ${projectPath}`);
     }
 
     return session;
@@ -156,7 +156,7 @@ export class AgentRegistry extends EventEmitter {
       
       this.persistence.saveSession(session);
       this.emit('session:ended', session);
-      console.log(`[AgentRegistry] Session ended: ${sessionId}, reason: ${reason}`);
+      console.debug(`[AgentRegistry] Session ended: ${sessionId}, reason: ${reason}`);
     }
   }
 
@@ -167,7 +167,7 @@ export class AgentRegistry extends EventEmitter {
       session.lastActivityAt = new Date().toISOString();
       this.persistence.saveSession(session);
       this.emit('session:updated', session);
-      console.log(`[AgentRegistry] Session idle: ${sessionId}`);
+      console.debug(`[AgentRegistry] Session idle: ${sessionId}`);
     }
   }
 
@@ -188,7 +188,7 @@ export class AgentRegistry extends EventEmitter {
       session.lastActivityAt = new Date().toISOString();
       this.persistence.saveSession(session);
       this.emit('session:updated', session);
-      console.log(`[AgentRegistry] Session paused: ${sessionId}`);
+      console.debug(`[AgentRegistry] Session paused: ${sessionId}`);
     }
   }
 
@@ -199,7 +199,7 @@ export class AgentRegistry extends EventEmitter {
       session.lastActivityAt = new Date().toISOString();
       this.persistence.saveSession(session);
       this.emit('session:updated', session);
-      console.log(`[AgentRegistry] Session resumed: ${sessionId}`);
+      console.debug(`[AgentRegistry] Session resumed: ${sessionId}`);
     }
   }
 
@@ -274,7 +274,7 @@ export class AgentRegistry extends EventEmitter {
     }
 
     if (pruned > 0) {
-      console.log(`[AgentRegistry] Pruned ${pruned} old sessions from memory`);
+      console.debug(`[AgentRegistry] Pruned ${pruned} old sessions from memory`);
     }
 
     return pruned;
@@ -290,7 +290,7 @@ export class AgentRegistry extends EventEmitter {
 
   clear(): void {
     this.sessions.clear();
-    console.log('[AgentRegistry] Cleared all sessions from memory');
+    console.debug('[AgentRegistry] Cleared all sessions from memory');
   }
 
   // ============================================

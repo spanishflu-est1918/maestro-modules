@@ -41,11 +41,11 @@ export default class NotesModule extends MaestroModule {
       callback: () => void this.createNote(),
     });
 
-    console.log('[NotesModule] Loaded');
+    console.debug('[NotesModule] Loaded');
   }
 
   onunload() {
-    console.log('[NotesModule] Unloaded');
+    console.debug('[NotesModule] Unloaded');
   }
 
   private createNote() {

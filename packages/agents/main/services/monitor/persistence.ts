@@ -30,13 +30,13 @@ export class AgentSessionPersistence {
     try {
       const content = await readFile(this.dataPath, 'utf-8');
       this.data = JSON.parse(content) as PersistedData;
-      console.log(`[AgentPersistence] Loaded ${Object.keys(this.data?.sessions || {}).length} sessions`);
+      console.debug(`[AgentPersistence] Loaded ${Object.keys(this.data?.sessions || {}).length} sessions`);
       
       // Prune old sessions on load
       await this.pruneOldSessions();
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        console.log('[AgentPersistence] No existing data, starting fresh');
+        console.debug('[AgentPersistence] No existing data, starting fresh');
         this.data = {
           version: 1,
           sessions: {},
@@ -182,7 +182,7 @@ export class AgentSessionPersistence {
     }
 
     if (pruned > 0) {
-      console.log(`[AgentPersistence] Pruned ${pruned} sessions older than ${MAX_HISTORY_DAYS} days`);
+      console.debug(`[AgentPersistence] Pruned ${pruned} sessions older than ${MAX_HISTORY_DAYS} days`);
       await this.save();
     }
 

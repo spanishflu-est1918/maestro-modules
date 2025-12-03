@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { LexicalComposer, InitialConfigType } from '@lexical/react/LexicalComposer';
+import type { InitialConfigType } from '@lexical/react/LexicalComposer';
+import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
@@ -81,7 +82,7 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
         const json = JSON.stringify(editorState.toJSON());
         // TODO: Fix setSpaceNotesContent - notesContent property removed in v2
         // spacesActions.setSpaceNotesContent(spaceId, json);
-        console.log('[SpaceNotesWidget] Content updated (not saved):', json.slice(0, 100));
+        console.debug('[SpaceNotesWidget] Content updated (not saved):', json.slice(0, 100));
         lastEditorStateRef.current = null;
       }, 500);
     },

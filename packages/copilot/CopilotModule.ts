@@ -82,6 +82,6 @@ export default class CopilotModule extends MaestroModule {
     if (contributionRegistry.state.sidebarOpen) {
       contributionRegistry.closeSidebar();
     }
-    console.log('[CopilotModule] Unloaded');
+    console.debug('[CopilotModule] Unloaded');
   }
 }

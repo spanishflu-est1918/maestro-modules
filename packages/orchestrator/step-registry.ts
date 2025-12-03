@@ -66,7 +66,7 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
         // Check container status
         const status = await window.maestro.orchestrator.checkDockerContainerStatus(config.container);
         lastStatus = status;
-        console.log(`[Orchestrator] Docker container ${config.container} status: ${status}`);
+        console.debug(`[Orchestrator] Docker container ${config.container} status: ${status}`);
         
         if (status === 'running') {
           isRunning = true;
@@ -125,7 +125,7 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
       for (let i = 0; i < maxRetries; i++) {
         const status = await window.maestro.orchestrator.checkDockerContainerStatus(config.container);
         lastStatus = status;
-        console.log(`[Orchestrator] Docker container ${config.container} status (after run): ${status}`);
+        console.debug(`[Orchestrator] Docker container ${config.container} status (after run): ${status}`);
 
         if (status === 'running') {
           isRunning = true;
@@ -226,7 +226,7 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
     }
     
     // Create terminal tab with initial command
-    console.log('[Orchestrator] Creating terminal:', { command, cwd, name: config.name || step.name });
+    console.debug('[Orchestrator] Creating terminal:', { command, cwd, name: config.name || step.name });
     const tab = appActions.openTab(spaceId, 'terminal', config.name || step.name, {
       terminalState: {
         buffer: '',
@@ -295,8 +295,8 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
     }
     
     // Create terminal tab with initial command
-    console.log(`[StepRegistry] Executing step ${step.id}: ${step.name}`);
-    console.log('[Orchestrator] Creating terminal for interactive step:', { command, cwd, name: config.name || step.name });
+    console.debug(`[StepRegistry] Executing step ${step.id}: ${step.name}`);
+    console.debug('[Orchestrator] Creating terminal for interactive step:', { command, cwd, name: config.name || step.name });
     const tab = appActions.openTab(spaceId, 'terminal', config.name || step.name, {
       terminalState: {
         buffer: '',

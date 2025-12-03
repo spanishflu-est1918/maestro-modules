@@ -6,7 +6,8 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
-import { LexicalComposer, InitialConfigType } from '@lexical/react/LexicalComposer';
+import type { InitialConfigType } from '@lexical/react/LexicalComposer';
+import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
@@ -89,7 +90,7 @@ export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
         const json = JSON.stringify(editorState.toJSON());
         // Note: notesContent doesn't exist on Space type yet - commenting out for now
         // updateSpace(spaceId, { notesContent: json });
-        console.log('[NotesEmbedded] Content updated (not saved):', json.slice(0, 100));
+        console.debug('[NotesEmbedded] Content updated (not saved):', json.slice(0, 100));
       }, 500);
     },
     []

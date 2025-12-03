@@ -5,7 +5,8 @@
  */
 
 import { useState } from 'react';
-import { TaskStatus, tasksActions } from '@/stores/tasks.store';
+import type { TaskStatus} from '@/stores/tasks.store';
+import { tasksActions } from '@/stores/tasks.store';
 
 interface TaskQuickAddProps {
   column: TaskStatus;

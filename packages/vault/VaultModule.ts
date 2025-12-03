@@ -39,11 +39,11 @@ export default class VaultModule extends MaestroModule {
       callback: () => this.toggleVault(),
     });
 
-    console.log('[VaultModule] Loaded');
+    console.debug('[VaultModule] Loaded');
   }
 
   onunload() {
-    console.log('[VaultModule] Unloaded');
+    console.debug('[VaultModule] Unloaded');
   }
 
   private toggleVault() {

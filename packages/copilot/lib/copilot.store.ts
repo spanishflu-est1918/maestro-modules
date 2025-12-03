@@ -69,7 +69,7 @@ async function hydrateOpenRouterKey() {
     const key = await window.secureStore.getOpenRouterKey();
     if (key) {
       copilotStorage.history.value.openRouterKey = key;
-      console.log('[Copilot] Loaded OpenRouter key from keychain');
+      console.debug('[Copilot] Loaded OpenRouter key from keychain');
     }
   } catch (err) {
     console.error('[Copilot] Failed to load OpenRouter key from keychain:', err);
@@ -95,7 +95,7 @@ export const copilotActions = {
     if (secureStoreAvailable) {
       try {
         await window.secureStore.setOpenRouterKey(key);
-        console.log('[Copilot] Successfully saved OpenRouter key to keychain');
+        console.debug('[Copilot] Successfully saved OpenRouter key to keychain');
       } catch (err) {
         console.error('[Copilot] Failed to persist OpenRouter key to keychain:', err);
         throw new Error('Failed to save API key securely. Please try again or check system keychain access.');
@@ -112,7 +112,7 @@ export const copilotActions = {
 
   async completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
     if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    console.log('[Copilot] completeSetup called:', {
+    console.debug('[Copilot] completeSetup called:', {
       provider,
       hasOptions: Boolean(options),
       hasKey: Boolean(options?.openRouterKey),
@@ -123,23 +123,23 @@ export const copilotActions = {
     copilotStorage.history.value.provider = provider;
 
     if (provider === 'openrouter') {
-      console.log('[Copilot] Provider is openrouter, checking for key...');
+      console.debug('[Copilot] Provider is openrouter, checking for key...');
       if (options?.openRouterKey) {
         copilotStorage.history.value.openRouterKey = options.openRouterKey;
-        console.log('[Copilot] Saving OpenRouter key...');
+        console.debug('[Copilot] Saving OpenRouter key...');
         await copilotActions.setOpenRouterKey(options.openRouterKey);
-        console.log('[Copilot] Key save completed');
+        console.debug('[Copilot] Key save completed');
       } else {
         console.warn('[Copilot] No OpenRouter key provided in options!');
       }
       if (options?.openRouterModel) {
         copilotStorage.history.value.openRouterModel = options.openRouterModel;
-        console.log('[Copilot] Saved OpenRouter model:', options.openRouterModel);
+        console.debug('[Copilot] Saved OpenRouter model:', options.openRouterModel);
       }
     }
 
     copilotStorage.history.value.isConfigured = true;
-    console.log('[Copilot] Setup complete! isConfigured:', copilotStorage.history.value.isConfigured);
+    console.debug('[Copilot] Setup complete! isConfigured:', copilotStorage.history.value.isConfigured);
 
     // Force immediate save instead of waiting for debounced save
     await copilotStorage.persist();

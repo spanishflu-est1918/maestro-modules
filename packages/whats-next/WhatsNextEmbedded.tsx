@@ -31,7 +31,7 @@ export function WhatsNextEmbedded({ spaceId }: SpaceWidgetProps) {
 
   const handleSave = useCallback(() => {
     const trimmed = editValue.trim();
-    console.log('[WhatsNextEmbedded] Would save:', trimmed || null);
+    console.debug('[WhatsNextEmbedded] Would save:', trimmed || null);
     setIsEditing(false);
     savingRef.current = false;
   }, [editValue]);

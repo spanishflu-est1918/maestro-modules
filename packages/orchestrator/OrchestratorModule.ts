@@ -26,11 +26,11 @@ export default class OrchestratorModule extends MaestroModule {
       callback: () => this.openWorkflowConfig(),
     });
 
-    console.log('[OrchestratorModule] Loaded');
+    console.debug('[OrchestratorModule] Loaded');
   }
 
   onunload() {
-    console.log('[OrchestratorModule] Unloaded');
+    console.debug('[OrchestratorModule] Unloaded');
   }
 
   private startActiveSpaceWorkflow() {

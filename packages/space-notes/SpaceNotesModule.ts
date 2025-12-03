@@ -33,11 +33,11 @@ export default class SpaceNotesModule extends MaestroModule {
       callback: () => this.focusNotes(),
     });
 
-    console.log('[SpaceNotesModule] Loaded');
+    console.debug('[SpaceNotesModule] Loaded');
   }
 
   onunload() {
-    console.log('[SpaceNotesModule] Unloaded');
+    console.debug('[SpaceNotesModule] Unloaded');
   }
 
   private focusNotes() {

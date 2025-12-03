@@ -41,11 +41,11 @@ export default class TasksModule extends MaestroModule {
       callback: () => this.quickAddTask(),
     });
 
-    console.log('[TasksModule] Loaded');
+    console.debug('[TasksModule] Loaded');
   }
 
   onunload() {
-    console.log('[TasksModule] Unloaded');
+    console.debug('[TasksModule] Unloaded');
   }
 
   private quickAddTask() {

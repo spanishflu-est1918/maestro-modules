@@ -39,11 +39,11 @@ export default class TagsModule extends MaestroModule {
       callback: () => this.toggleTagFilter(),
     });
 
-    console.log('[TagsModule] Loaded');
+    console.debug('[TagsModule] Loaded');
   }
 
   onunload() {
-    console.log('[TagsModule] Unloaded');
+    console.debug('[TagsModule] Unloaded');
   }
 
   private toggleTagFilter() {

@@ -27,11 +27,11 @@ export default class BrowserModule extends MaestroModule {
       callback: () => this.openNewBrowser(),
     });
 
-    console.log('[BrowserModule] Loaded');
+    console.debug('[BrowserModule] Loaded');
   }
 
   onunload() {
-    console.log('[BrowserModule] Unloaded');
+    console.debug('[BrowserModule] Unloaded');
   }
 
   private openNewBrowser() {

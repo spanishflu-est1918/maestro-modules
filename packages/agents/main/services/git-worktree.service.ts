@@ -70,7 +70,7 @@ export class GitWorktreeService {
     // Check if it's a git repo
     const isRepo = await this.isGitRepo(projectDir);
     if (!isRepo) {
-      console.log('[GitWorktreeService] Not a git repo, using original directory:', projectDir);
+      console.debug('[GitWorktreeService] Not a git repo, using original directory:', projectDir);
       return projectDir;
     }
 
@@ -101,7 +101,7 @@ export class GitWorktreeService {
       };
 
       this.worktrees.set(sessionId, worktreeInfo);
-      console.log('[GitWorktreeService] Created worktree:', worktreeInfo);
+      console.debug('[GitWorktreeService] Created worktree:', worktreeInfo);
 
       return worktreePath;
     } catch (error) {
@@ -132,7 +132,7 @@ export class GitWorktreeService {
       });
 
       this.worktrees.delete(sessionId);
-      console.log('[GitWorktreeService] Removed worktree:', sessionId);
+      console.debug('[GitWorktreeService] Removed worktree:', sessionId);
     } catch (error) {
       console.error('[GitWorktreeService] Failed to remove worktree:', error);
 
@@ -182,7 +182,7 @@ export class GitWorktreeService {
         cwd: worktreeInfo.originalDir,
       });
 
-      console.log(
+      console.debug(
         '[GitWorktreeService] Merged worktree:',
         sessionId,
         'into',

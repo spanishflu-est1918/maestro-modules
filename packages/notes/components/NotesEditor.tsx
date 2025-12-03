@@ -4,7 +4,7 @@
  * Full-featured editor for a single note with header, tags, and status bar.
  */
 
-import { SerializedEditorState } from 'lexical';
+import type { SerializedEditorState } from 'lexical';
 import { useSnapshot } from 'valtio';
 import { FileText } from 'lucide-react';
 import { notesStore, notesActions } from '@/stores/notes.store';

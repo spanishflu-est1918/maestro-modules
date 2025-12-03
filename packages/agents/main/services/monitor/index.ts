@@ -3,7 +3,8 @@
 
 import { EventEmitter } from 'events';
 import { resolve, join } from 'path';
-import { app, BrowserWindow, utilityProcess, UtilityProcess, Notification } from 'electron';
+import type { BrowserWindow, UtilityProcess} from 'electron';
+import { app, utilityProcess, Notification } from 'electron';
 import { ProcessScanner } from './process-scanner';
 import { AgentRegistry } from './registry';
 import { CursorWatcher } from './cursor-watcher';
@@ -214,7 +215,7 @@ export class AgentMonitorService extends EventEmitter {
   private handleWorkerMessage(message: { type: string; payload?: unknown }): void {
     switch (message.type) {
       case 'ready':
-        console.log('[AgentMonitorService] Worker ready, sending start command');
+        console.debug('[AgentMonitorService] Worker ready, sending start command');
         this.workerReady = true;
         // Send any pending messages
         for (const msg of this.pendingMessages) {
@@ -224,11 +225,11 @@ export class AgentMonitorService extends EventEmitter {
         break;
 
       case 'started':
-        console.log('[AgentMonitorService] Worker started watching files');
+        console.debug('[AgentMonitorService] Worker started watching files');
         break;
 
       case 'stopped':
-        console.log('[AgentMonitorService] Worker stopped');
+        console.debug('[AgentMonitorService] Worker stopped');
         this.workerReady = false;
         break;
 
@@ -306,11 +307,11 @@ export class AgentMonitorService extends EventEmitter {
       }
 
       case 'repo-connected':
-        console.log('[AgentMonitorService] Repo connected:', message.payload);
+        console.debug('[AgentMonitorService] Repo connected:', message.payload);
         break;
 
       case 'repo-disconnected':
-        console.log('[AgentMonitorService] Repo disconnected:', message.payload);
+        console.debug('[AgentMonitorService] Repo disconnected:', message.payload);
         break;
 
       default:
@@ -323,7 +324,7 @@ export class AgentMonitorService extends EventEmitter {
   // ============================================
 
   async start(mainWindow?: BrowserWindow): Promise<void> {
-    console.log('[AgentMonitorService] Starting...');
+    console.debug('[AgentMonitorService] Starting...');
 
     if (mainWindow) {
       this.mainWindow = mainWindow;
@@ -346,7 +347,7 @@ export class AgentMonitorService extends EventEmitter {
       this.registry.pruneOldSessions(this.SESSION_MAX_AGE_MS);
     }, this.PRUNE_INTERVAL_MS);
 
-    console.log('[AgentMonitorService] Started');
+    console.debug('[AgentMonitorService] Started');
   }
 
   private startWorker(): void {
@@ -356,7 +357,7 @@ export class AgentMonitorService extends EventEmitter {
       ? join(process.resourcesPath, 'app.asar', '.vite', 'build', 'worker.js')
       : join(app.getAppPath(), '.vite', 'build', 'worker.js');
 
-    console.log('[AgentMonitorService] Starting worker from:', workerPath);
+    console.debug('[AgentMonitorService] Starting worker from:', workerPath);
 
     try {
       this.worker = utilityProcess.fork(workerPath);
@@ -366,13 +367,13 @@ export class AgentMonitorService extends EventEmitter {
       });
 
       this.worker.on('exit', (code) => {
-        console.log(`[AgentMonitorService] Worker exited with code ${code}`);
+        console.debug(`[AgentMonitorService] Worker exited with code ${code}`);
         this.workerReady = false;
         this.worker = null;
 
         // Restart worker if it crashed unexpectedly
         if (code !== 0) {
-          console.log('[AgentMonitorService] Restarting worker after crash...');
+          console.debug('[AgentMonitorService] Restarting worker after crash...');
           setTimeout(() => this.startWorker(), 1000);
         }
       });
@@ -395,7 +396,7 @@ export class AgentMonitorService extends EventEmitter {
   }
 
   stop(): void {
-    console.log('[AgentMonitorService] Stopping...');
+    console.debug('[AgentMonitorService] Stopping...');
 
     // Stop worker
     if (this.worker) {
@@ -420,7 +421,7 @@ export class AgentMonitorService extends EventEmitter {
     this.pendingMessages = [];
     this.workerReady = false;
 
-    console.log('[AgentMonitorService] Stopped');
+    console.debug('[AgentMonitorService] Stopped');
   }
 
   setMainWindow(mainWindow: BrowserWindow): void {
@@ -596,7 +597,7 @@ export class AgentMonitorService extends EventEmitter {
     // Check for new processes
     for (const proc of processes) {
       if (!previousPids.has(proc.pid)) {
-        console.log(`[AgentMonitorService] New ${proc.agentType || 'unknown'} process: PID ${proc.pid}`);
+        console.debug(`[AgentMonitorService] New ${proc.agentType || 'unknown'} process: PID ${proc.pid}`);
         this.emit('process:detected', proc);
 
         // Try to match with existing session by CWD
@@ -615,7 +616,7 @@ export class AgentMonitorService extends EventEmitter {
     // Check for exited processes
     for (const proc of this.lastProcesses) {
       if (!currentPids.has(proc.pid)) {
-        console.log(`[AgentMonitorService] ${proc.agentType || 'unknown'} process exited: PID ${proc.pid}`);
+        console.debug(`[AgentMonitorService] ${proc.agentType || 'unknown'} process exited: PID ${proc.pid}`);
         const agentType = proc.agentType ?? 'claude-code';
         this.emit('process:exited', { pid: proc.pid, agentType });
 

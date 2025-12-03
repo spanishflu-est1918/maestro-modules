@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron';
+import type { BrowserWindow } from 'electron';
 import * as pty from 'node-pty';
 import stripAnsi from 'strip-ansi';
 import os from 'os';
@@ -102,7 +102,7 @@ export class AgentPtyService {
     await Promise.resolve();
     const cliConfig = AGENT_CLI_CONFIG[agentType];
 
-    console.log('[AgentPtyService] Starting PTY session:', {
+    console.debug('[AgentPtyService] Starting PTY session:', {
       sessionId,
       workDir,
       prompt: prompt.slice(0, 50),
@@ -162,7 +162,7 @@ export class AgentPtyService {
 
     // Handle exit
     ptyProcess.onExit(({ exitCode }) => {
-      console.log('[AgentPtyService] PTY exited:', exitCode);
+      console.debug('[AgentPtyService] PTY exited:', exitCode);
 
       if (exitCode === 0) {
         this.emitStatus(window, sessionId, 'completed');
@@ -213,7 +213,7 @@ export class AgentPtyService {
   stopSession(sessionId: string) {
     const session = this.sessions.get(sessionId);
     if (session) {
-      console.log('[AgentPtyService] Killing PTY:', sessionId);
+      console.debug('[AgentPtyService] Killing PTY:', sessionId);
       session.pty.kill();
       this.sessions.delete(sessionId);
     }

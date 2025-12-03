@@ -44,7 +44,7 @@ export function useWorkflow(): UseWorkflowReturn {
     //     workflow: [...workflow, newStep],
     //   });
     // }
-    console.log('[useWorkflow] addStep called (not implemented):', spaceId, newStep);
+    console.warn('[useWorkflow] addStep called (not implemented):', spaceId, newStep);
 
     return newStep;
   }, []);
@@ -64,7 +64,7 @@ export function useWorkflow(): UseWorkflowReturn {
     // );
     //
     // spacesActions.updateSpace(spaceId, { workflow });
-    console.log('[useWorkflow] updateStep called (not implemented):', spaceId, stepId, updates);
+    console.warn('[useWorkflow] updateStep called (not implemented):', spaceId, stepId, updates);
   }, []);
   
   const removeStep = useCallback((spaceId: string, stepId: string): void => {
@@ -83,19 +83,19 @@ export function useWorkflow(): UseWorkflowReturn {
     // }));
     //
     // spacesActions.updateSpace(spaceId, { workflow: cleanedWorkflow });
-    console.log('[useWorkflow] removeStep called (not implemented):', spaceId, stepId);
+    console.warn('[useWorkflow] removeStep called (not implemented):', spaceId, stepId);
   }, []);
   
   const reorderSteps = useCallback((spaceId: string, steps: WorkflowStep[]): void => {
     // Note: workflow doesn't exist on Space type yet - commenting out for now
     // spacesActions.updateSpace(spaceId, { workflow: steps });
-    console.log('[useWorkflow] reorderSteps called (not implemented):', spaceId, steps.length);
+    console.warn('[useWorkflow] reorderSteps called (not implemented):', spaceId, steps.length);
   }, []);
 
   const clearWorkflow = useCallback((spaceId: string): void => {
     // Note: workflow doesn't exist on Space type yet - commenting out for now
     // spacesActions.updateSpace(spaceId, { workflow: [] });
-    console.log('[useWorkflow] clearWorkflow called (not implemented):', spaceId);
+    console.warn('[useWorkflow] clearWorkflow called (not implemented):', spaceId);
   }, []);
   
   return {

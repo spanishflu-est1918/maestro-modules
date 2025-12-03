@@ -21,7 +21,7 @@ export default class AgentsModule extends MaestroModule {
   private unsubscribers: (() => void)[] = [];
 
   async onload() {
-    console.log('[AgentsModule] Loading...');
+    console.debug('[AgentsModule] Loading...');
 
     // Initialize the agent store
     await initAgentStore();
@@ -77,11 +77,11 @@ export default class AgentsModule extends MaestroModule {
     // Initialize agent monitoring for current spaces
     await this.initializeAgentMonitoring();
 
-    console.log('[AgentsModule] Loaded');
+    console.debug('[AgentsModule] Loaded');
   }
 
   onunload() {
-    console.log('[AgentsModule] Unloading...');
+    console.debug('[AgentsModule] Unloading...');
     
     // Clean up event subscriptions
     for (const unsub of this.unsubscribers) {
@@ -89,7 +89,7 @@ export default class AgentsModule extends MaestroModule {
     }
     this.unsubscribers = [];
 
-    console.log('[AgentsModule] Unloaded');
+    console.debug('[AgentsModule] Unloaded');
   }
 
   /**

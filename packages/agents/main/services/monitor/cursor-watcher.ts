@@ -81,16 +81,16 @@ export class CursorWatcher extends EventEmitter {
    */
   start(): void {
     if (this.isRunning) {
-      console.log('[CursorWatcher] Already running');
+      console.debug('[CursorWatcher] Already running');
       return;
     }
 
-    console.log('[CursorWatcher] Starting...');
+    console.debug('[CursorWatcher] Starting...');
 
     // Check if database exists
     if (!existsSync(CURSOR_DB_PATH)) {
-      console.log('[CursorWatcher] Cursor database not found at:', CURSOR_DB_PATH);
-      console.log('[CursorWatcher] Cursor may not be installed or has not been run yet');
+      console.debug('[CursorWatcher] Cursor database not found at:', CURSOR_DB_PATH);
+      console.debug('[CursorWatcher] Cursor may not be installed or has not been run yet');
       return;
     }
 
@@ -115,7 +115,7 @@ export class CursorWatcher extends EventEmitter {
         this.poll();
       }, POLL_INTERVAL_MS);
 
-      console.log('[CursorWatcher] Started successfully');
+      console.debug('[CursorWatcher] Started successfully');
     } catch (error) {
       console.error('[CursorWatcher] Failed to open database:', error);
       this.emit('error', {
@@ -129,7 +129,7 @@ export class CursorWatcher extends EventEmitter {
    * Stop watching
    */
   stop(): void {
-    console.log('[CursorWatcher] Stopping...');
+    console.debug('[CursorWatcher] Stopping...');
 
     if (this.pollInterval) {
       clearInterval(this.pollInterval);
@@ -148,7 +148,7 @@ export class CursorWatcher extends EventEmitter {
     this.trackedSessions.clear();
     this.isRunning = false;
 
-    console.log('[CursorWatcher] Stopped');
+    console.debug('[CursorWatcher] Stopped');
   }
 
   /**
@@ -365,7 +365,7 @@ export class CursorWatcher extends EventEmitter {
 
     // Emit creation event (unless it's already ended)
     if (session.status !== 'ended') {
-      console.log('[CursorWatcher] New session:', meta.sessionId, 'status:', session.status);
+      console.debug('[CursorWatcher] New session:', meta.sessionId, 'status:', session.status);
       this.emit('session:created', session);
     }
   }
@@ -440,11 +440,11 @@ export class CursorWatcher extends EventEmitter {
       session.endReason = composer.status === 'aborted' ? 'user_stopped' : 'completed';
       session.durationMs = new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime();
       
-      console.log('[CursorWatcher] Session ended:', meta.sessionId);
+      console.debug('[CursorWatcher] Session ended:', meta.sessionId);
       this.emit('session:ended', session);
     } else if (previousStatus !== session.status || existing.bubbleCount !== meta.bubbleCount) {
       // Status changed or new messages
-      console.log('[CursorWatcher] Session updated:', meta.sessionId, session.status);
+      console.debug('[CursorWatcher] Session updated:', meta.sessionId, session.status);
       this.emit('session:updated', session);
     }
   }
@@ -460,7 +460,7 @@ export class CursorWatcher extends EventEmitter {
     session.endReason = reason === 'deleted' ? 'disconnected' : 'timeout';
     session.durationMs = Date.now() - new Date(session.startedAt).getTime();
 
-    console.log('[CursorWatcher] Session ended:', session.id, reason);
+    console.debug('[CursorWatcher] Session ended:', session.id, reason);
     this.emit('session:ended', session);
     this.trackedSessions.delete(session.id);
   }

@@ -6,7 +6,7 @@
 
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { Task } from '@/stores/tasks.store';
+import type { Task } from '@/stores/tasks.store';
 import { TaskCard } from './TaskCard';
 
 interface SortableTaskCardProps {

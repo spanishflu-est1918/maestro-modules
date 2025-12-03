@@ -17,7 +17,7 @@ export interface ModuleMainContext {
  * Sets up IPC handlers, starts services, etc.
  */
 export function register(context: ModuleMainContext): void {
-  console.log('[AgentsModule] Registering main process handlers...');
+  console.debug('[AgentsModule] Registering main process handlers...');
   registerAgentHandlers(context.getMainWindow);
 }
 
@@ -26,7 +26,7 @@ export function register(context: ModuleMainContext): void {
  * Called when the app is quitting.
  */
 export function cleanup(): void {
-  console.log('[AgentsModule] Cleaning up main process handlers...');
+  console.debug('[AgentsModule] Cleaning up main process handlers...');
   cleanupAgentHandlers();
 }
 

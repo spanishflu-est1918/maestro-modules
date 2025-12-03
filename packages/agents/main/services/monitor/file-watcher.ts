@@ -50,13 +50,13 @@ export class AgentFileWatcher extends EventEmitter {
     agentType: AgentType,
     config: (typeof AGENT_WATCH_CONFIGS)[AgentType]
   ): Promise<void> {
-    console.log(`[AgentFileWatcher] Starting watcher for ${agentType}: ${config.basePath}`);
+    console.debug(`[AgentFileWatcher] Starting watcher for ${agentType}: ${config.basePath}`);
 
     // Check if base path exists
     try {
       await stat(config.basePath);
     } catch {
-      console.log(`[AgentFileWatcher] Base path not found for ${agentType}: ${config.basePath}`);
+      console.debug(`[AgentFileWatcher] Base path not found for ${agentType}: ${config.basePath}`);
       return;
     }
 
@@ -100,7 +100,7 @@ export class AgentFileWatcher extends EventEmitter {
 
         if (!isKnown) {
           // New file
-          console.log(`[AgentFileWatcher] File added: ${filePath}`);
+          console.debug(`[AgentFileWatcher] File added: ${filePath}`);
           this.knownFiles.set(filePath, agentType);
           this.emit('file:created', { agentType, filePath });
           await this.processFileChange(agentType, filePath, true);
@@ -113,7 +113,7 @@ export class AgentFileWatcher extends EventEmitter {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         // File deleted
         if (this.knownFiles.has(filePath)) {
-          console.log(`[AgentFileWatcher] File deleted: ${filePath}`);
+          console.debug(`[AgentFileWatcher] File deleted: ${filePath}`);
           this.knownFiles.delete(filePath);
           this.filePositions.delete(filePath);
           this.incompleteLines.delete(filePath);
@@ -180,7 +180,7 @@ export class AgentFileWatcher extends EventEmitter {
         } else if (entry.isFile() && this.matchesPattern(fullPath, pattern)) {
           // Found a matching file
           if (!this.knownFiles.has(fullPath)) {
-            console.log(`[AgentFileWatcher] Found existing file: ${fullPath}`);
+            console.debug(`[AgentFileWatcher] Found existing file: ${fullPath}`);
             this.knownFiles.set(fullPath, agentType);
             this.emit('file:created', { agentType, filePath: fullPath });
             await this.processFileChange(agentType, fullPath, true);
@@ -254,7 +254,7 @@ export class AgentFileWatcher extends EventEmitter {
 
     // Close directory watchers
     for (const [path, watcher] of this.dirWatchers) {
-      console.log(`[AgentFileWatcher] Stopping directory watcher: ${path}`);
+      console.debug(`[AgentFileWatcher] Stopping directory watcher: ${path}`);
       watcher.close();
     }
     this.dirWatchers.clear();
@@ -270,7 +270,7 @@ export class AgentFileWatcher extends EventEmitter {
     this.incompleteLines.clear();
     this.knownFiles.clear();
 
-    console.log('[AgentFileWatcher] All watchers stopped');
+    console.debug('[AgentFileWatcher] All watchers stopped');
   }
 
   // Force re-read a file from the beginning

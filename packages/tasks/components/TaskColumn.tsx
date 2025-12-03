@@ -5,7 +5,8 @@
  */
 
 import { useDroppable } from '@dnd-kit/core';
-import { Task, TaskStatus, tasksActions } from '@/stores/tasks.store';
+import type { Task, TaskStatus} from '@/stores/tasks.store';
+import { tasksActions } from '@/stores/tasks.store';
 import { TaskQuickAdd } from './TaskQuickAdd';
 import { SortableTaskCard } from './SortableTaskCard';
 import { cn } from '@/lib/utils';

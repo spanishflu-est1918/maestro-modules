@@ -7,7 +7,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Clock, Play, Trash2 } from 'lucide-react';
-import { Task, tasksActions } from '@/stores/tasks.store';
+import type { Task} from '@/stores/tasks.store';
+import { tasksActions } from '@/stores/tasks.store';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/time-utils';
 import {

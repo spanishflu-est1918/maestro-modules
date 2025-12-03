@@ -7,7 +7,8 @@
  * - Activity streaming (parsed conversation events)
  */
 
-import { ipcMain, BrowserWindow, app } from 'electron';
+import type { BrowserWindow} from 'electron';
+import { ipcMain, app } from 'electron';
 import { resolve, normalize } from 'path';
 import { getAgentMonitorService } from './services/monitor';
 import { agentPtyService } from './services/pty.service';
@@ -94,7 +95,7 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
       .start(window)
       .then(() => {
         isServiceStarted = true;
-        console.log('[AgentsModule] Monitor service started');
+        console.debug('[AgentsModule] Monitor service started');
         setupEventBroadcasting(service, getMainWindow);
       })
       .catch((error) => {
