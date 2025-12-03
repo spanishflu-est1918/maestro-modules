@@ -14,6 +14,19 @@ import {
   parseActivities,
 } from './parsers';
 
+interface LogEntry {
+  type: string;
+  message?: {
+    content?: string | Array<{
+      type: string;
+      name?: string;
+      input?: Record<string, unknown>;
+      text?: string;
+    }>;
+    stop_reason?: string;
+  };
+}
+
 // ============================================
 // TYPES
 // ============================================
@@ -276,7 +289,7 @@ function extractLastAction(content: string): string | undefined {
     // Look through last 10 lines for actionable content
     for (let i = lines.length - 1; i >= Math.max(0, lines.length - 10); i--) {
       try {
-        const entry = JSON.parse(lines[i]);
+        const entry = JSON.parse(lines[i]) as LogEntry;
         
         // Claude Code format
         if (entry.type === 'assistant' && entry.message?.content) {
@@ -285,21 +298,28 @@ function extractLastAction(content: string): string | undefined {
             : [entry.message.content];
           
           for (const c of contents) {
+            if (typeof c === 'string') {
+              if (c.length > 0) {
+                return c.slice(0, 50) + (c.length > 50 ? '...' : '');
+              }
+              continue;
+            }
+
             if (c.type === 'tool_use') {
               const toolName = c.name || 'tool';
               const input = c.input || {};
               
               // Create human-readable summary
               if (toolName === 'Read' || toolName === 'read_file') {
-                const file = input.file_path || input.path || '';
+                const file = (input.file_path as string) || (input.path as string) || '';
                 return `Reading ${basename(file)}`;
               }
               if (toolName === 'Write' || toolName === 'write_file' || toolName === 'Edit' || toolName === 'edit_file') {
-                const file = input.file_path || input.path || '';
+                const file = (input.file_path as string) || (input.path as string) || '';
                 return `Editing ${basename(file)}`;
               }
               if (toolName === 'Bash' || toolName === 'bash' || toolName === 'execute_command') {
-                const cmd = input.command || '';
+                const cmd = (input.command as string) || '';
                 const shortCmd = cmd.split(' ')[0];
                 return `Running ${shortCmd}`;
               }
@@ -311,10 +331,7 @@ function extractLastAction(content: string): string | undefined {
               }
               return `Using ${toolName}`;
             }
-            if (typeof c === 'string' && c.length > 0) {
-              // Text response - truncate
-              return c.slice(0, 50) + (c.length > 50 ? '...' : '');
-            }
+            
             if (c.type === 'text' && c.text) {
               return c.text.slice(0, 50) + (c.text.length > 50 ? '...' : '');
             }

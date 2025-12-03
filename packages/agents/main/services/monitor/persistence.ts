@@ -29,7 +29,7 @@ export class AgentSessionPersistence {
   async initialize(): Promise<void> {
     try {
       const content = await readFile(this.dataPath, 'utf-8');
-      this.data = JSON.parse(content);
+      this.data = JSON.parse(content) as PersistedData;
       console.log(`[AgentPersistence] Loaded ${Object.keys(this.data?.sessions || {}).length} sessions`);
       
       // Prune old sessions on load

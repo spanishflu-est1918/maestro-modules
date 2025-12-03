@@ -119,7 +119,7 @@ export function TaskCard({ task }: TaskCardProps) {
                 <div className="flex items-start gap-2">
                   {/* Priority dots */}
                   <div className="flex flex-col gap-1 pt-1">
-                    {[...Array(task.priority)].map((_, i) => (
+                    {Array.from({ length: task.priority }).map((_, i) => (
                       <div key={i} className="w-2 h-2 rounded-full bg-primary opacity-60" />
                     ))}
                   </div>

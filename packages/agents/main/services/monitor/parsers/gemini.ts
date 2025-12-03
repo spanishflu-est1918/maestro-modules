@@ -10,9 +10,16 @@ export interface GeminiSessionMeta {
   cwd: string;
 }
 
+interface GeminiCheckpoint {
+  sessionId?: string;
+  id?: string;
+  cwd?: string;
+  workingDirectory?: string;
+}
+
 export function extractGeminiSessionMeta(content: string): GeminiSessionMeta | null {
   try {
-    const checkpoint = JSON.parse(content);
+    const checkpoint = JSON.parse(content) as GeminiCheckpoint;
     const sessionId = checkpoint.sessionId || checkpoint.id;
     const cwd = checkpoint.cwd || checkpoint.workingDirectory;
 

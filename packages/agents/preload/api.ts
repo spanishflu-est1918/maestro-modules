@@ -25,19 +25,19 @@ export function exposeAgentApi(): void {
   contextBridge.exposeInMainWorld('agent', {
     // Session control
     start: (options: AgentStartOptions): Promise<AgentStartResult> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.START, options),
+      ipcRenderer.invoke(AGENT_CHANNELS.START, options) as Promise<AgentStartResult>,
 
     stop: (sessionId: string): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.STOP, { sessionId }),
+      ipcRenderer.invoke(AGENT_CHANNELS.STOP, { sessionId }) as Promise<{ success: boolean }>,
 
     isActive: (sessionId: string): Promise<boolean> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.IS_ACTIVE, { sessionId }),
+      ipcRenderer.invoke(AGENT_CHANNELS.IS_ACTIVE, { sessionId }) as Promise<boolean>,
 
     mergeWorktree: (
       sessionId: string,
       commitMessage?: string
     ): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.MERGE_WORKTREE, { sessionId, commitMessage }),
+      ipcRenderer.invoke(AGENT_CHANNELS.MERGE_WORKTREE, { sessionId, commitMessage }) as Promise<{ success: boolean }>,
 
     // Event subscriptions
     onStatus: (callback: (data: AgentStatusEvent) => void) => {
@@ -54,10 +54,10 @@ export function exposeAgentApi(): void {
     },
 
     ptyResize: (sessionId: string, cols: number, rows: number): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.PTY_RESIZE, { sessionId, cols, rows }),
+      ipcRenderer.invoke(AGENT_CHANNELS.PTY_RESIZE, { sessionId, cols, rows }) as Promise<{ success: boolean }>,
 
     ptyWrite: (sessionId: string, data: string): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.PTY_WRITE, { sessionId, data }),
+      ipcRenderer.invoke(AGENT_CHANNELS.PTY_WRITE, { sessionId, data }) as Promise<{ success: boolean }>,
   });
 }
 
@@ -68,32 +68,36 @@ export function exposeAgentMonitorApi(): void {
   contextBridge.exposeInMainWorld('agentMonitor', {
     // Commands
     connectRepo: (req: ConnectRepoRequest): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.CONNECT_REPO, req),
+      ipcRenderer.invoke(AGENT_CHANNELS.CONNECT_REPO, req) as Promise<{ success: boolean }>,
 
     disconnectRepo: (path: string): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.DISCONNECT_REPO, path),
+      ipcRenderer.invoke(AGENT_CHANNELS.DISCONNECT_REPO, path) as Promise<{ success: boolean }>,
 
     // Queries
     getSessions: (): Promise<AgentSession[]> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSIONS),
+      ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSIONS) as Promise<AgentSession[]>,
 
     getActiveSessions: (): Promise<AgentSession[]> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_ACTIVE_SESSIONS),
+      ipcRenderer.invoke(AGENT_CHANNELS.GET_ACTIVE_SESSIONS) as Promise<AgentSession[]>,
 
     getSessionsForSpace: (req: { spaceId: string }): Promise<AgentSession[]> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSIONS_FOR_SPACE, req),
+      ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSIONS_FOR_SPACE, req) as Promise<AgentSession[]>,
 
     getSession: (sessionId: string): Promise<AgentSession | undefined> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSION, { sessionId }),
+      ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSION, { sessionId }) as Promise<AgentSession | undefined>,
 
     getStats: (): Promise<{
       totalSessions: number;
       activeSessions: number;
       connectedRepos: number;
-    }> => ipcRenderer.invoke(AGENT_CHANNELS.GET_STATS),
+    }> => ipcRenderer.invoke(AGENT_CHANNELS.GET_STATS) as Promise<{
+      totalSessions: number;
+      activeSessions: number;
+      connectedRepos: number;
+    }>,
 
     getConnectedRepos: (): Promise<ConnectedRepo[]> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_CONNECTED_REPOS),
+      ipcRenderer.invoke(AGENT_CHANNELS.GET_CONNECTED_REPOS) as Promise<ConnectedRepo[]>,
 
     // Register pending agent tab for Jump to Terminal
     registerPendingAgentTab: (req: {
@@ -101,7 +105,7 @@ export function exposeAgentMonitorApi(): void {
       spaceId: string;
       repoPath: string;
     }): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.REGISTER_PENDING_TAB, req),
+      ipcRenderer.invoke(AGENT_CHANNELS.REGISTER_PENDING_TAB, req) as Promise<{ success: boolean }>,
 
     // Event subscriptions (return unsubscribe function)
     onSessionCreated: (callback: (session: AgentSession) => void) => {
@@ -130,7 +134,7 @@ export function exposeAgentMonitorApi(): void {
     },
 
     getActivities: (sessionId: string): Promise<AgentActivity[]> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_ACTIVITIES, { sessionId }),
+      ipcRenderer.invoke(AGENT_CHANNELS.GET_ACTIVITIES, { sessionId }) as Promise<AgentActivity[]>,
   });
 }
 

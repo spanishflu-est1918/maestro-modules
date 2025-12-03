@@ -188,7 +188,7 @@ export function extractProjectPath(context?: CursorContext, bubbles?: CursorBubb
     for (const bubble of bubbles) {
       if (bubble.toolFormerData?.rawArgs) {
         try {
-          const args = JSON.parse(bubble.toolFormerData.rawArgs);
+          const args = JSON.parse(bubble.toolFormerData.rawArgs) as { target_file?: string; file_path?: string; path?: string };
           const filePath = args.target_file || args.file_path || args.path;
           if (filePath && typeof filePath === 'string' && filePath.startsWith('/')) {
             return extractProjectFromFilePath(filePath);
@@ -341,7 +341,7 @@ function checkRequiresApproval(tool: CursorToolData): boolean {
   }
   
   try {
-    const params = JSON.parse(tool.params);
+    const params = JSON.parse(tool.params) as { requireUserApproval?: boolean };
     return params.requireUserApproval === true;
   } catch {
     return false;
@@ -357,7 +357,7 @@ function extractWorkingDirectory(tool: CursorToolData): string | undefined {
   }
   
   try {
-    const result = JSON.parse(tool.result);
+    const result = JSON.parse(tool.result) as { resultingWorkingDirectory?: string };
     return result.resultingWorkingDirectory;
   } catch {
     return undefined;

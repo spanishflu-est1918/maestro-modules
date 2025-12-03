@@ -114,8 +114,8 @@ export const copilotDB = {
       // Update title if it's the first user message and title is default
       if (message.role === 'user' && conversation.title === 'New Chat') {
         // UIMessage has parts instead of content - extract text from first text part
-        const firstTextPart = message.parts?.find((p: any) => p.type === 'text');
-        const text = firstTextPart && 'text' in firstTextPart ? (firstTextPart as any).text : '';
+        const firstTextPart = message.parts?.find((p) => p.type === 'text') as { type: 'text'; text: string } | undefined;
+        const text = firstTextPart?.text || '';
         conversation.title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
       }
       await tx.objectStore('conversations').put(conversation);

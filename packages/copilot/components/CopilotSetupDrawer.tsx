@@ -322,7 +322,7 @@ function OpenRouterModelView({
           throw new Error('Failed to fetch models');
         }
 
-        const data = await response.json();
+        const data = await response.json() as { data: OpenRouterModel[] };
         setModels(data.data || []);
       } catch (err) {
         console.error('Failed to fetch OpenRouter models:', err);

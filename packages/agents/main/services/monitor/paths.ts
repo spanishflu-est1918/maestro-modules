@@ -31,7 +31,7 @@ export const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
       // First line contains sessionId
       const firstLine = content.split('\n')[0];
       try {
-        const parsed = JSON.parse(firstLine);
+        const parsed = JSON.parse(firstLine) as { sessionId?: string };
         return parsed.sessionId || null;
       } catch {
         return null;
@@ -49,7 +49,7 @@ export const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
       if (!content) return null;
       const firstLine = content.split('\n')[0];
       try {
-        const meta = JSON.parse(firstLine);
+        const meta = JSON.parse(firstLine) as { type?: string; cwd?: string };
         if (meta.type === 'session_meta') {
           return meta.cwd || null;
         }
@@ -61,7 +61,7 @@ export const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
     sessionIdFromFile: (content: string): string | null => {
       const firstLine = content.split('\n')[0];
       try {
-        const meta = JSON.parse(firstLine);
+        const meta = JSON.parse(firstLine) as { sessionId?: string };
         return meta.sessionId || null;
       } catch {
         return null;
@@ -77,7 +77,7 @@ export const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
     decodeProjectPath: (_filePath: string, content?: string): string | null => {
       if (!content) return null;
       try {
-        const data = JSON.parse(content);
+        const data = JSON.parse(content) as { cwd?: string; workingDirectory?: string };
         return data.cwd || data.workingDirectory || null;
       } catch {
         return null;
@@ -85,7 +85,7 @@ export const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
     },
     sessionIdFromFile: (content: string): string | null => {
       try {
-        const data = JSON.parse(content);
+        const data = JSON.parse(content) as { sessionId?: string; id?: string };
         return data.sessionId || data.id || null;
       } catch {
         return null;

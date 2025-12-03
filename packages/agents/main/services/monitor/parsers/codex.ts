@@ -11,9 +11,16 @@ export interface CodexSessionMetaExtracted {
   startTime: string;
 }
 
+interface CodexLogEntry {
+  type: string;
+  sessionId: string;
+  cwd: string;
+  startTime: string;
+}
+
 export function extractCodexSessionMeta(firstLine: string): CodexSessionMetaExtracted | null {
   try {
-    const parsed = JSON.parse(firstLine);
+    const parsed = JSON.parse(firstLine) as CodexLogEntry;
     if (parsed.type === 'session_meta') {
       return {
         sessionId: parsed.sessionId,
