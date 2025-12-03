@@ -12,6 +12,7 @@ import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modul
 import { initMcpBridge } from '@/lib/mcp/bridge';
 import { getSettingsStore } from '@/stores/settings.store';
 import { AVAILABLE_MODULES } from '@/lib/module-registry-v2';
+import type { LoadingProgress, ModuleProgress, LoadPhase } from '@/components/LoadingScreen';
 
 // v2 Module Classes
 import TasksModule from './tasks/TasksModule';
@@ -27,6 +28,7 @@ import VaultModule from './vault/VaultModule';
 import PerformanceModule from './performance/PerformanceModule';
 import FavouritesModule from './favourites/FavouritesModule';
 import WorkspaceMcpModule from './workspace-mcp/WorkspaceMcpModule';
+import QuickCaptureModule from './quick-capture/QuickCaptureModule';
 
 // MCP bridge cleanup function
 let mcpBridgeCleanup: (() => void) | null = null;
@@ -52,78 +54,119 @@ const MODULE_CLASSES: Record<string, ModuleConstructor> = {
   agents: AgentsModule,
 };
 
-/**
- * Load all modules at startup
- */
-export async function initializeModules(): Promise<void> {
-  console.log('[Modules] Initializing v2 modules...');
+// Core modules that are always loaded (not in settings UI)
+const CORE_MODULES = [
+  { id: 'vault', name: 'Vault', icon: 'Archive', class: VaultModule, description: 'Manage archived spaces' },
+  { id: 'performance', name: 'Performance', icon: 'Gauge', class: PerformanceModule, description: 'Real-time performance metrics' },
+  { id: 'favourites', name: 'Favourites', icon: 'Star', class: FavouritesModule, description: 'Cross-space starred tasks' },
+  { id: 'workspace-mcp', name: 'Workspace MCP', icon: 'Plug', class: WorkspaceMcpModule, description: 'Exposes workspace actions as MCP tools' },
+  { id: 'quick-capture', name: 'Quick Capture', icon: 'Zap', class: QuickCaptureModule, description: 'Global task capture overlay' },
+];
 
-  // Initialize MCP bridge before loading modules (so modules can register MCP tools)
-  mcpBridgeCleanup = initMcpBridge();
+// Progress callback type
+export type ProgressCallback = (progress: LoadingProgress) => void;
+
+/**
+ * Load all modules at startup with progress tracking
+ */
+export async function initializeModules(onProgress?: ProgressCallback): Promise<void> {
+  console.log('[Modules] Initializing v2 modules...');
 
   const settings = getSettingsStore();
 
-  // Load only enabled modules
-  for (const moduleInfo of AVAILABLE_MODULES) {
-    const isEnabled = settings.enabledModules[moduleInfo.id] ?? true;
+  // Build the list of modules to load
+  const enabledModules = AVAILABLE_MODULES.filter(
+    (m) => settings.enabledModules[m.id] ?? true
+  );
 
-    if (isEnabled) {
-      const ModuleClass = MODULE_CLASSES[moduleInfo.id];
-      if (!ModuleClass) {
-        console.warn(`[Modules] No class found for module: ${moduleInfo.id}`);
-        continue;
-      }
+  // Create initial progress state
+  const moduleProgress: ModuleProgress[] = [
+    ...enabledModules.map((m) => ({
+      id: m.id,
+      name: m.name,
+      status: 'pending' as const,
+      icon: m.icon,
+    })),
+    ...CORE_MODULES.map((m) => ({
+      id: m.id,
+      name: m.name,
+      status: 'pending' as const,
+      icon: m.icon,
+    })),
+  ];
 
+  const updateProgress = (phase: LoadPhase, moduleId?: string, status?: ModuleProgress['status']) => {
+    if (moduleId && status) {
+      const mod = moduleProgress.find((m) => m.id === moduleId);
+      if (mod) mod.status = status;
+    }
+    onProgress?.({
+      phase,
+      modules: [...moduleProgress],
+      currentModule: moduleId ? moduleProgress.find((m) => m.id === moduleId)?.name ?? null : null,
+    });
+  };
+
+  // Phase 1: Initialize MCP bridge (non-blocking for modules, runs in background)
+  updateProgress('mcp-bridge');
+  mcpBridgeCleanup = initMcpBridge();
+  console.log('[Modules] MCP bridge initialized');
+
+  // Phase 2: Load enabled user-configurable modules
+  updateProgress('modules');
+
+  for (const moduleInfo of enabledModules) {
+    const ModuleClass = MODULE_CLASSES[moduleInfo.id];
+    if (!ModuleClass) {
+      console.warn(`[Modules] No class found for module: ${moduleInfo.id}`);
+      updateProgress('modules', moduleInfo.id, 'error');
+      continue;
+    }
+
+    updateProgress('modules', moduleInfo.id, 'loading');
+
+    try {
       await loadModule(ModuleClass, {
         id: moduleInfo.id,
         name: moduleInfo.name,
         version: '2.0.0',
         description: moduleInfo.description,
       });
-
+      updateProgress('modules', moduleInfo.id, 'complete');
       console.log(`[Modules] Loaded: ${moduleInfo.id}`);
-    } else {
-      console.log(`[Modules] Skipped (disabled): ${moduleInfo.id}`);
+    } catch (err) {
+      console.error(`[Modules] Failed to load ${moduleInfo.id}:`, err);
+      updateProgress('modules', moduleInfo.id, 'error');
     }
   }
 
-  // Load Vault module (archived spaces)
-  await loadModule(VaultModule, {
-    id: 'vault',
-    name: 'Vault',
-    version: '1.0.0',
-    description: 'Manage archived spaces',
-  });
+  // Load core modules
+  for (const coreModule of CORE_MODULES) {
+    updateProgress('modules', coreModule.id, 'loading');
 
-  // Load Performance module
-  await loadModule(PerformanceModule, {
-    id: 'performance',
-    name: 'Performance',
-    version: '1.0.0',
-    description: 'Real-time performance metrics',
-  });
-
-  // Load Favourites module
-  await loadModule(FavouritesModule, {
-    id: 'favourites',
-    name: 'Favourites',
-    version: '1.0.0',
-    description: 'Cross-space starred tasks',
-  });
-
-  // Load Workspace MCP module (exposes workspace actions as MCP tools)
-  await loadModule(WorkspaceMcpModule, {
-    id: 'workspace-mcp',
-    name: 'Workspace MCP',
-    version: '1.0.0',
-    description: 'Exposes workspace actions as MCP tools for AI assistants',
-  });
+    try {
+      await loadModule(coreModule.class, {
+        id: coreModule.id,
+        name: coreModule.name,
+        version: '1.0.0',
+        description: coreModule.description,
+      });
+      updateProgress('modules', coreModule.id, 'complete');
+      console.log(`[Modules] Loaded core: ${coreModule.id}`);
+    } catch (err) {
+      console.error(`[Modules] Failed to load core module ${coreModule.id}:`, err);
+      updateProgress('modules', coreModule.id, 'error');
+    }
+  }
 
   console.log('[Modules] Built-in modules loaded');
 
-  // Load external modules from ~/.maestro/modules/
+  // Phase 3: Load external modules (non-blocking, can run in parallel)
+  updateProgress('external');
   await initializeExternalModules();
 
+  // Phase 4: Complete
+  updateProgress('complete');
   console.log('[Modules] All modules loaded');
 }
 
