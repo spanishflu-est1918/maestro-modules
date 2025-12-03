@@ -1,6 +1,6 @@
 import { useSnapshot } from 'valtio';
 import { copilotDB, type Conversation } from './copilot-db';
-import type { Message } from 'ai';
+import type { UIMessage } from 'ai';
 import { persistWithHistory, type PersistWithHistoryResult } from '@/lib/persist-with-history';
 
 export type CopilotProvider = 'claude-code' | 'openrouter';
@@ -191,7 +191,7 @@ export const copilotActions = {
     copilotStorage.persist();
   },
 
-  async saveMessage(message: Message) {
+  async saveMessage(message: UIMessage) {
     if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     if (!copilotStorage.history.value.activeConversationId) return;
     await copilotDB.saveMessage(copilotStorage.history.value.activeConversationId, message);

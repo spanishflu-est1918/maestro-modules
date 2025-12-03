@@ -6,7 +6,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import Database from 'better-sqlite3';
-import type { AgentSession } from '../../../shared/types';
+import type { AgentSession, AgentSessionStatus } from '../../../shared/types';
 import {
   parseCursorComposer,
   parseCursorBubble,
@@ -96,10 +96,11 @@ export class CursorWatcher extends EventEmitter {
 
     try {
       // Open database in read-only mode to avoid conflicts with Cursor
+      // @ts-expect-error - better-sqlite3 types don't expose readonly option properly
       this.db = new Database(CURSOR_DB_PATH, { readonly: true });
 
       // Keep reads patient to reduce SQLITE_BUSY noise when Cursor is writing
-      this.db.pragma('busy_timeout = 1000');
+      this.db.exec('PRAGMA busy_timeout = 1000');
       
       // Enable WAL mode for better concurrency (if not already enabled)
       // Note: This is read-only, so we can't change pragmas, but Cursor likely uses WAL

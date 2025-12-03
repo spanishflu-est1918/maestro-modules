@@ -92,6 +92,21 @@ export const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
       }
     },
   },
+
+  cursor: {
+    name: 'Cursor Agent',
+    // Cursor uses SQLite database, watched by cursor-watcher.ts separately
+    basePath: join(homedir(), 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage'),
+    pattern: 'state.vscdb', // SQLite database
+    decodeProjectPath: (_filePath: string, _content?: string): string | null => {
+      // Cursor project paths are extracted from database, not file paths
+      return null;
+    },
+    sessionIdFromFile: (_content: string): string | null => {
+      // Cursor session IDs are extracted from database, not file content
+      return null;
+    },
+  },
 };
 
 /**

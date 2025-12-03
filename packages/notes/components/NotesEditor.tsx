@@ -51,7 +51,7 @@ export function NotesEditor({ noteId }: NotesEditorProps) {
   }
 
   const handleChange = (value: SerializedEditorState) => {
-    notesActions.updateNote(noteId, value);
+    notesActions.updateNote(noteId, value as SerializedEditorState);
   };
 
   const formatDate = (date: Date) => {
@@ -91,7 +91,7 @@ export function NotesEditor({ noteId }: NotesEditorProps) {
         <div className="h-full">
           <Editor
             key={noteId}
-            editorSerializedState={note.content || emptyEditorState}
+            editorSerializedState={(note.content || emptyEditorState) as SerializedEditorState}
             onSerializedChange={handleChange}
           />
         </div>

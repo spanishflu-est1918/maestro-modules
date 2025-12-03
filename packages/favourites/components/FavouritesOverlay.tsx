@@ -8,7 +8,7 @@ import {
   type WorkspaceTask,
 } from '@/stores/workspace-tasks.store';
 import { useSpacesStore } from '@/stores/spaces.store';
-import { appActions } from '@/stores/workspace.store';
+import { navigationActions } from '@/stores/workspace.store';
 import {
   Dialog,
   DialogContent,
@@ -48,10 +48,10 @@ export function FavouritesOverlay() {
       });
 
     // Group by space
-    const grouped = new Map<string, { space: (typeof spaces)[0] | null; tasks: WorkspaceTask[] }>();
+    const grouped = new Map<string, { space: (typeof spaces)[string] | null; tasks: WorkspaceTask[] }>();
     for (const task of favourited) {
       const existing = grouped.get(task.spaceId);
-      const space = spaces.find((s) => s.id === task.spaceId) || null;
+      const space = spaces[task.spaceId] || null;
       if (existing) {
         existing.tasks.push(task);
       } else {
@@ -64,7 +64,7 @@ export function FavouritesOverlay() {
 
   const handleGoToSpace = useCallback(
     (spaceId: string) => {
-      appActions.setActiveSpace(spaceId);
+      navigationActions.drillIn(spaceId);
       setIsOpen(false);
     },
     []
@@ -119,7 +119,7 @@ export function FavouritesOverlay() {
 
 interface SpaceTaskGroupProps {
   spaceId: string;
-  space: { id: string; name: string; icon?: string; primaryColor?: string } | null;
+  space: { id: string; name: string; icon?: string; color?: string } | null;
   tasks: WorkspaceTask[];
   onGoToSpace: (spaceId: string) => void;
 }
@@ -137,7 +137,7 @@ const SpaceTaskGroup = memo(function SpaceTaskGroup({
         <span className="text-sm">{space?.icon || '📁'}</span>
         <span
           className="text-xs font-medium text-foreground truncate flex-1"
-          style={{ color: space?.primaryColor }}
+          style={{ color: space?.color }}
         >
           {space?.name || 'Unknown Space'}
         </span>

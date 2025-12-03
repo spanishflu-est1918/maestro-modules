@@ -123,7 +123,11 @@ export class WorkflowExecutor extends EventEmitter<{
       
       // Check for failures
       if (this.failed.size > 0) {
-        const [failedStep, message] = this.failed.entries().next().value;
+        const firstEntry = this.failed.entries().next();
+        if (!firstEntry.value) {
+          throw new Error('Failed set is non-empty but has no entries');
+        }
+        const [failedStep, message] = firstEntry.value;
         this.updateState({
           status: 'error',
           failedStep,

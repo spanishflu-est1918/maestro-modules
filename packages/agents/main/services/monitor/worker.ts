@@ -82,6 +82,12 @@ const AGENT_WATCH_CONFIGS: Record<AgentType, AgentWatchConfig> = {
     basePath: join(homedir(), '.gemini', 'tmp'),
     pattern: '**/checkpoints/*.json',
   },
+  cursor: {
+    name: 'Cursor Agent',
+    // Cursor uses SQLite database, watched by cursor-watcher.ts separately
+    basePath: join(homedir(), 'Library', 'Application Support', 'Cursor', 'User', 'globalStorage'),
+    pattern: 'state.vscdb',
+  },
 };
 
 // ============================================
@@ -445,7 +451,7 @@ function checkSessionStatuses(): void {
     let newStatus = session.status;
 
     if (timeSinceActivity > ENDED_THRESHOLD_MS) {
-      newStatus = 'ended';
+      newStatus = 'idle'; // Mark as idle instead of ended - ended requires explicit endedAt timestamp
     } else if (timeSinceActivity > IDLE_THRESHOLD_MS) {
       newStatus = 'idle';
     }
@@ -453,8 +459,8 @@ function checkSessionStatuses(): void {
     if (newStatus !== session.status) {
       session.status = newStatus;
       
-      if (newStatus === 'ended') {
-        // Set end metadata
+      if (newStatus === 'idle' && timeSinceActivity > ENDED_THRESHOLD_MS) {
+        // Set end metadata for sessions that timed out
         const nowIso = new Date().toISOString();
         const startTime = new Date(session.startedAt).getTime();
         session.endedAt = nowIso;

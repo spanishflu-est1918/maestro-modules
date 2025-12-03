@@ -4,7 +4,7 @@ import stripAnsi from 'strip-ansi';
 import os from 'os';
 import { terminalBridge } from '@/services/remote-server/terminal/bridge';
 import { getAgentMonitorService } from './monitor';
-import type { AgentType } from '../shared/types';
+import type { AgentType } from '../../shared/types';
 
 /**
  * Create a clean environment for spawning shells.

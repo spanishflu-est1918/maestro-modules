@@ -161,8 +161,8 @@ export function parseCursorBubble(data: CursorBubbleData): CursorToolCall | null
   const workingDirectory = extractWorkingDirectory(tool);
 
   return {
-    toolCallId: tool.toolCallId || data.bubbleId,
-    name: tool.name,
+    toolCallId: tool.toolCallId ?? data.bubbleId ?? '',
+    name: tool.name ?? 'unknown',
     status: tool.status || 'loading',
     userDecision: tool.userDecision ?? 'pending',
     requiresApproval,
@@ -200,7 +200,7 @@ export function extractProjectPath(context?: CursorContext, bubbles?: CursorBubb
     }
   }
 
-  return '';
+  return ''; // Fallback to empty string instead of undefined
 }
 
 /**

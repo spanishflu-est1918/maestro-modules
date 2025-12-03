@@ -56,6 +56,28 @@ export interface KanbanDataResult {
 }
 
 /**
+ * Convert a readonly task from valtio snapshot to a mutable Task object.
+ * Required because valtio snapshots are deeply readonly.
+ */
+const toMutableTask = (t: DeepReadonly<Task>): Task => ({
+  ...t,
+  sessions: t.sessions.map(s => ({ ...s })),
+  linkedTabIds: [...t.linkedTabIds],
+  linkedAppIds: [...t.linkedAppIds],
+  linkedNoteIds: [...t.linkedNoteIds],
+  labels: [...t.labels],
+} as Task);
+
+// Helper type for deeply readonly objects from valtio
+type DeepReadonly<T> = {
+  readonly [P in keyof T]: T[P] extends (infer U)[]
+    ? readonly U[]
+    : T[P] extends object
+    ? DeepReadonly<T[P]>
+    : T[P];
+};
+
+/**
  * Hook for accessing Kanban board data in the Tasks module.
  *
  * @param boardTabId - The tab/board ID to get tasks for
@@ -65,7 +87,10 @@ export function useKanbanData(boardTabId: string): KanbanDataResult {
 
   // Get tasks for this board, grouped by status
   const { tasks, tasksByColumn } = useMemo(() => {
-    const boardTasks = snap.tasks.filter((t) => t.boardTabId === boardTabId);
+    const boardTasks = snap.tasks
+      .filter((t) => t.boardTabId === boardTabId)
+      .map(toMutableTask);
+    
     const grouped: Record<TaskStatus, Task[]> = {
       inbox: boardTasks.filter((t) => t.status === 'inbox'),
       next: boardTasks.filter((t) => t.status === 'next'),

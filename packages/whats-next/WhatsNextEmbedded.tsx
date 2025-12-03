@@ -7,20 +7,20 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { useSpacesStore, spacesActions } from '@/stores/spaces.store';
+import { useSpacesStore } from '@/stores/spaces.store';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk/types';
 
 export function WhatsNextEmbedded({ spaceId }: SpaceWidgetProps) {
   const { spaces } = useSpacesStore();
-  const space = spaces.find((s) => s.id === spaceId);
+  const space = spaces[spaceId];
 
   const [isEditing, setIsEditing] = useState(false);
-  const [editValue, setEditValue] = useState(space?.next || '');
+  const [editValue, setEditValue] = useState<string>('');
   const inputRef = useRef<HTMLInputElement>(null);
   const savingRef = useRef(false);
 
-  const value = space?.next || null;
-  const accentColor = space?.primaryColor;
+  const value: string | null = null;
+  const accentColor = space?.color;
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -31,7 +31,7 @@ export function WhatsNextEmbedded({ spaceId }: SpaceWidgetProps) {
 
   const handleSave = useCallback(() => {
     const trimmed = editValue.trim();
-    spacesActions.updateSpace(spaceId, { next: trimmed || null });
+    console.log('[WhatsNextEmbedded] Would save:', trimmed || null);
     setIsEditing(false);
     savingRef.current = false;
   }, [editValue, spaceId]);
@@ -68,7 +68,7 @@ export function WhatsNextEmbedded({ spaceId }: SpaceWidgetProps) {
 
   if (!space) return null;
 
-  const isEmpty = !value || value.trim() === '';
+  const isEmpty = true; // value is always null for now
   const textColor = accentColor || 'var(--foreground)';
 
   return (

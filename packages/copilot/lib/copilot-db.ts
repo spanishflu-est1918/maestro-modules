@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Message } from 'ai';
+import type { UIMessage } from 'ai';
 
 export interface Conversation {
   id: string;
@@ -8,7 +8,7 @@ export interface Conversation {
   updatedAt: number;
 }
 
-export interface StoredMessage extends Message {
+export interface StoredMessage extends UIMessage {
   conversationId: string;
   createdAt: number;
 }
@@ -95,7 +95,7 @@ export const copilotDB = {
     await tx.done;
   },
 
-  async saveMessage(conversationId: string, message: Message) {
+  async saveMessage(conversationId: string, message: UIMessage) {
     const db = await getDB();
     const tx = db.transaction(['conversations', 'messages'], 'readwrite');
     
@@ -113,7 +113,10 @@ export const copilotDB = {
       conversation.updatedAt = Date.now();
       // Update title if it's the first user message and title is default
       if (message.role === 'user' && conversation.title === 'New Chat') {
-        conversation.title = message.content.slice(0, 30) + (message.content.length > 30 ? '...' : '');
+        // UIMessage has parts instead of content - extract text from first text part
+        const firstTextPart = message.parts?.find((p: any) => p.type === 'text');
+        const text = firstTextPart && 'text' in firstTextPart ? (firstTextPart as any).text : '';
+        conversation.title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
       }
       await tx.objectStore('conversations').put(conversation);
     }

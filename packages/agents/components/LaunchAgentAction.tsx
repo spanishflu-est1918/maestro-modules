@@ -64,7 +64,6 @@ export function LaunchAgentAction({ space }: SpaceActionProps) {
             workingDir: repoPath,
             scrollPosition: 0,
             theme: 'termius-dark',
-            cwd: repoPath,
             initialCommand: command,
             isAgentTerminal: true,
           },

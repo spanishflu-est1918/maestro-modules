@@ -53,11 +53,12 @@ export async function initAgentStore(): Promise<void> {
 }
 
 // Getter for store
-function getAgentStore() {
+function getAgentStore(): AgentStoreState {
   if (!agentStorage) {
     // Return safe default state before module initializes
     return fallbackStore;
   }
+  // Access .value on the history proxy to get the actual state
   return agentStorage.history.value;
 }
 
@@ -71,8 +72,9 @@ export function useAgentStore() {
   const storeToUse = agentStorage?.history || fallbackStore;
   const snapshot = useSnapshot(storeToUse);
   
-  // Return the value from history if available, otherwise use snapshot directly
-  return agentStorage ? snapshot.value : snapshot;
+  // If using history proxy, extract .value from snapshot, otherwise use snapshot directly
+  // Type assertion needed because snapshot type includes readonly modifiers
+  return agentStorage ? (snapshot as { value: AgentStoreState }).value : (snapshot as AgentStoreState);
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -155,8 +157,8 @@ export const agentStoreActions = {
     window.electron.on('agent-monitor:focus-agent', (data: unknown) => {
       const { tabId, spaceId } = data as { sessionId: string; tabId?: string; spaceId?: string };
       if (tabId && spaceId) {
-        import('@/stores/workspace.store').then(({ appActions }) => {
-          appActions.switchSpace(spaceId);
+        import('@/stores/workspace.store').then(({ navigationActions }) => {
+          navigationActions.drillIn(spaceId);
         });
         import('@/stores/windows.store').then(({ windowsActions }) => {
           windowsActions.openWindow(tabId, 'floating');
@@ -206,7 +208,7 @@ export const agentStoreActions = {
       await window.agentMonitor.connectRepo({
         path: repoPath,
         spaceId,
-        options: { monitoringEnabled: true, autoCreateSegments: true },
+        options: { monitoringEnabled: true },
       });
       store.connectedRepos[spaceId] = repoPath;
     } catch (error) {

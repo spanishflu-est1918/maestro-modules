@@ -10,9 +10,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { AgentTerminal } from './AgentTerminal';
 import { AgentConversation } from './conversation';
-import { useMaestroContext } from '@/lib/maestro-sdk';
+import { getMaestroApp } from '@/lib/maestro-sdk';
 import type { TabProps } from '@/lib/maestro-sdk';
-import type { AgentType, AgentActivity } from '../shared/types';
+import type { AgentType, AgentActivity, AgentStatusEvent } from '../shared/types';
 import { getLaunchableAgents } from '../constants';
 import { AgentTabHeader, type AgentStatus, type ViewMode } from './AgentTabHeader';
 import { AgentSessionOverlay } from './AgentSessionOverlay';
@@ -27,7 +27,7 @@ interface AgentTabProps extends TabProps {
 const LAUNCHABLE_AGENTS = getLaunchableAgents();
 
 export function AgentTab({ spaceId, tabId, agentType, repoPath, sessionId }: AgentTabProps) {
-  const { app } = useMaestroContext();
+  const app = getMaestroApp();
   const agentService = app.services.get('agents');
   
   const [selectedAgent, setSelectedAgent] = useState<AgentType>(agentType || 'claude-code');
@@ -42,7 +42,7 @@ export function AgentTab({ spaceId, tabId, agentType, repoPath, sessionId }: Age
   useEffect(() => {
     if (!activeSessionId) return;
 
-    const unsubStatus = agentService.onAgentStatus((data) => {
+    const unsubStatus = agentService.onAgentStatus((data: AgentStatusEvent) => {
       if (data.sessionId === activeSessionId) {
         setStatus(data.status as AgentStatus);
         if (data.error) {
@@ -51,7 +51,7 @@ export function AgentTab({ spaceId, tabId, agentType, repoPath, sessionId }: Age
       }
     });
 
-    const unsubActivity = agentService.onAgentActivity((activity) => {
+    const unsubActivity = agentService.onAgentActivity((activity: AgentActivity) => {
       if (activity.sessionId === activeSessionId) {
         setActivities((prev) => [...prev, activity]);
       }

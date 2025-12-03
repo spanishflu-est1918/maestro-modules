@@ -18,7 +18,7 @@ import type { SpaceWidgetProps } from '@/lib/maestro-sdk/types';
 
 export function TagSelector({ spaceId, className }: SpaceWidgetProps) {
   const { spaces } = useSpacesStore();
-  const space = spaces.find((s) => s.id === spaceId);
+  const space = spaces[spaceId];
   const { tags: availableTags } = useTagsStore();
 
   // All hooks must be called before any early returns
@@ -55,7 +55,7 @@ export function TagSelector({ spaceId, className }: SpaceWidgetProps) {
   const spaceTagObjects = availableTags.filter((t) => spaceTags.includes(t.id));
 
   return (
-    <div className={cn('flex items-center gap-1 flex-wrap', className)}>
+    <div className={cn('flex items-center gap-1 flex-wrap', className as string)}>
       {/* Display current tags */}
       {spaceTagObjects.map((tag) => (
         <TagBadge

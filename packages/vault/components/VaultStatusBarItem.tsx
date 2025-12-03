@@ -8,7 +8,7 @@ export function VaultStatusBarItem() {
   const { spaces } = useSpacesStore();
 
   const archivedCount = useMemo(
-    () => spaces.filter((space) => space.archived === true).length,
+    () => Object.values(spaces).filter((space) => space.archived === true).length,
     [spaces]
   );
 

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 
 export function AgentStatusRow({ spaceId }: SpaceWidgetProps) {
   const { spaces } = useSpacesStore();
-  const space = spaces.find(s => s.id === spaceId);
+  const space = spaces[spaceId];
   const { sessions, isLoading, isInitialized } = useAgentSessionsWithLoading(spaceId);
 
   // Calculate session stats - must be before any early returns

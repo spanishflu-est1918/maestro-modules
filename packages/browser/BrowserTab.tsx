@@ -12,7 +12,7 @@ import type { BrowserTabProps } from './types';
 export function BrowserTab({ tabId }: BrowserTabProps) {
   // Get the tab from workspace store
   const { tabs } = useAppStore();
-  const tab = tabs.find((t) => t.id === tabId);
+  const tab = tabId ? tabs[tabId] : undefined;
 
   if (!tab) {
     return (

@@ -102,8 +102,8 @@ export default class AgentsModule extends MaestroModule {
     const agentService = this.app.services.get('agents');
     
     // Connect repos for spaces that have them
-    for (const space of this.app.workspace.spaces) {
-      if (space.repo?.monitorAgents && space.repo.path) {
+    for (const space of Object.values(this.app.workspace.spaces)) {
+      if (space.repo?.watchAgents && space.repo.path) {
         try {
           await agentService.connectRepo(space.id, space.repo.path, {
             monitoringEnabled: true,

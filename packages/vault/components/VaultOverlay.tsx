@@ -34,14 +34,14 @@ export function VaultOverlay() {
 
   // Get archived spaces (vault)
   const archivedSpaces = useMemo(
-    () => spaces.filter((space) => space.archived === true),
+    () => Object.values(spaces).filter((space) => space.archived === true),
     [spaces]
   );
 
   // Calculate tab counts for each archived space
   const getTabCounts = useCallback(
     (spaceId: string) => {
-      const spaceTabs = tabs.filter((tab) => tab.spaceId === spaceId);
+      const spaceTabs = Object.values(tabs).filter((tab) => tab.spaceId === spaceId);
       return {
         browsers: spaceTabs.filter((t) => t.type === 'browser').length,
         terminals: spaceTabs.filter((t) => t.type === 'terminal').length,
@@ -105,7 +105,7 @@ function VaultSpaceItem({ space, tabCounts }: VaultSpaceItemProps) {
   }, [space.id]);
 
   const handleDelete = useCallback(() => {
-    spacesActions.removeSpace(space.id);
+    spacesActions.deleteSpace(space.id);
   }, [space.id]);
 
   const hasResources = tabCounts.browsers > 0 || tabCounts.terminals > 0 || tabCounts.agents > 0;
@@ -119,7 +119,7 @@ function VaultSpaceItem({ space, tabCounts }: VaultSpaceItemProps) {
         'transition-colors'
       )}
       style={{
-        borderLeftColor: space.primaryColor,
+        borderLeftColor: space.color,
         borderLeftWidth: 3,
       }}
     >
@@ -129,9 +129,12 @@ function VaultSpaceItem({ space, tabCounts }: VaultSpaceItemProps) {
       {/* Name and info */}
       <div className="flex-1 min-w-0">
         <span className="text-sm font-medium truncate block">{space.name}</span>
+        {/* TODO: space.next removed in v2 - need alternative for showing next action
         {space.next ? (
           <span className="text-xs text-muted-foreground truncate block">{space.next}</span>
         ) : hasResources ? (
+        */}
+        {hasResources ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
             {tabCounts.browsers > 0 && (
               <Tooltip>

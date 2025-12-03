@@ -117,8 +117,6 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   const { messages, sendMessage, status, error, setMessages } = useChat({
     id: activeConversationId || 'new',
     transport,
-    initialMessages: [],
-    maxSteps: 5,
   });
 
   // Derive loading state from status (v6 uses status instead of isLoading)
@@ -214,10 +212,10 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
                     );
                   }
                   if (part.type.startsWith('tool-')) {
-                    const toolPart = part as {
+                    const toolPart = part as unknown as {
                       toolCallId: string;
                       title?: string;
-                      state: string;
+                      state: 'input-available' | 'output-available';
                       input?: unknown;
                       output?: unknown;
                     };
@@ -233,10 +231,10 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
                           }
                         />
                         <ToolContent>
-                          {toolPart.input && <ToolInput input={toolPart.input} />}
-                          {toolPart.state === 'output-available' && toolPart.output && (
-                            <ToolOutput output={toolPart.output} />
-                          )}
+                          {toolPart.input !== undefined ? <ToolInput input={JSON.stringify(toolPart.input)} /> : null}
+                          {toolPart.state === 'output-available' && toolPart.output !== undefined ? (
+                            <ToolOutput output={JSON.stringify(toolPart.output)} errorText={undefined} />
+                          ) : null}
                         </ToolContent>
                       </Tool>
                     );

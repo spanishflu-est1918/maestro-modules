@@ -18,10 +18,10 @@ export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
   // Get the tab from workspace store to access terminalState
   const { tabs } = useAppStore();
   const { spaces } = useSpacesStore();
-  const tab = tabs.find((t) => t.id === tabId);
+  const tab = tabId ? tabs[tabId] : undefined;
 
   // Get the space's connected repo path for default cwd
-  const space = spaces.find((s) => s.id === spaceId);
+  const space = spaces[spaceId];
   const repoPath = space?.repo?.path;
 
   // Save terminal state changes back to workspace store

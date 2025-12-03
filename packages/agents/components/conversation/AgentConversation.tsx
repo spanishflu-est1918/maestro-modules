@@ -106,8 +106,8 @@ function ActivityItem({ item }: { item: GroupedActivity }) {
       return (
         <Tool
           name={item.toolName || 'Tool'}
-          state="success"
-          output={item.content}
+          state={item.success ? 'success' : 'error'}
+          output={item.error || (typeof item.output === 'string' ? item.output : JSON.stringify(item.output, null, 2))}
         />
       );
     case 'error':
@@ -118,6 +118,8 @@ function ActivityItem({ item }: { item: GroupedActivity }) {
 }
 
 function UserMessage({ activity }: { activity: AgentActivity }) {
+  if (activity.type !== 'user_prompt') return null;
+  
   return (
     <Message from="user">
       <MessageContent from="user">
@@ -129,6 +131,8 @@ function UserMessage({ activity }: { activity: AgentActivity }) {
 }
 
 function AssistantMessage({ activity }: { activity: AgentActivity }) {
+  if (activity.type !== 'assistant_message') return null;
+  
   return (
     <Message from="assistant">
       <MessageContent from="assistant">
@@ -146,31 +150,49 @@ function ToolPairItem({
   use: AgentActivity;
   result?: AgentActivity;
 }) {
+  if (use.type !== 'tool_use') return null;
+  
   const getState = (): 'running' | 'success' | 'error' => {
     if (!result) return 'running';
-    // Check if the result content contains error indicators
-    if (result.content?.toLowerCase().includes('error')) return 'error';
+    // Check if the result is a tool_result and has error content
+    if (result.type === 'tool_result' && !result.success) return 'error';
     return 'success';
+  };
+
+  const getInput = () => {
+    if (use.type === 'tool_use') {
+      return use.summary || JSON.stringify(use.toolInput, null, 2);
+    }
+    return '';
+  };
+
+  const getOutput = () => {
+    if (result?.type === 'tool_result') {
+      return result.error || (typeof result.output === 'string' ? result.output : JSON.stringify(result.output, null, 2));
+    }
+    return undefined;
   };
 
   return (
     <Tool
       name={use.toolName || 'Tool'}
       state={getState()}
-      input={use.content}
-      output={result?.content}
+      input={getInput()}
+      output={getOutput()}
     />
   );
 }
 
 function ErrorItem({ activity }: { activity: AgentActivity }) {
+  if (activity.type !== 'error') return null;
+  
   return (
     <div className="flex items-start gap-2 rounded-xl bg-red-900/20 border border-red-500/30 p-3">
       <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="text-xs font-medium text-red-400 mb-0.5">Error</div>
         <div className="text-sm text-red-300 whitespace-pre-wrap break-words">
-          {activity.content}
+          {activity.message}
         </div>
       </div>
     </div>

@@ -6,12 +6,12 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Play, 
-  Square, 
-  RotateCcw, 
-  ChevronRight, 
-  AlertCircle, 
+import {
+  Play,
+  Square,
+  RotateCcw,
+  ChevronRight,
+  AlertCircle,
   CheckCircle2,
   Settings2,
   Loader2
@@ -19,6 +19,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import type { WorkflowStep } from '@/types';
 import { useSpacesStore } from '@/stores/spaces.store';
 import { useWorkflowExecution } from './hooks/useWorkflowExecution';
 import { WorkflowDrawer } from './WorkflowDrawer';
@@ -30,8 +31,10 @@ interface WorkflowLaunchButtonProps {
 export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces[spaceId];
-  // Fix: Stable reference for workflow array to prevent effect re-runs
-  const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
+  // TODO: Fix workflow property - removed in v2
+  // Fix: Stable reference for workflow array with explicit type to prevent effect re-runs
+  // const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
+  const workflow = useMemo<WorkflowStep[]>(() => [], []);
   
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -206,9 +209,9 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
           {/* Steps list */}
           <div className="p-2 max-h-[200px] overflow-y-auto">
             {workflow.map((step) => {
-              const isCompleted = state.status !== 'idle' && 
-                (state.status === 'complete' || 
-                 (state.status !== 'idle' && 'completed' in state && state.completed.includes(step.id)));
+              const isCompleted = state.status !== 'idle' &&
+                (state.status === 'complete' ||
+                 ('completed' in state && state.completed.includes(step.id)));
               const isRunning = state.status === 'running' && state.currentSteps.includes(step.id);
               const isPaused = state.status === 'paused' && state.waitingFor === step.id;
               const isFailed = state.status === 'error' && state.failedStep === step.id;

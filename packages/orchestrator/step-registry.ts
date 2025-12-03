@@ -160,6 +160,8 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
       emit({ type: 'step-completed', stepId: step.id });
       return { success: true };
     }
+
+    return { success: false, error: 'Invalid Docker action' };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     emit({ type: 'step-failed', stepId: step.id, error: message });

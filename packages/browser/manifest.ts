@@ -19,6 +19,6 @@ export const manifest: ModuleManifest = {
 
   storageKey: 'maestro-browser',
 
-  permissions: ['storage', 'network'],
+  permissions: ['storage'],
 };
 

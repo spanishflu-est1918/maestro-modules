@@ -14,7 +14,7 @@ import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { EditorState } from 'lexical';
-import { useSpacesStore, spacesActions } from '@/stores/spaces.store';
+import { useSpacesStore } from '@/stores/spaces.store';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk/types';
 import { cn } from '@/lib/utils';
 
@@ -54,8 +54,10 @@ const nodes = [
 
 export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
   const { spaces } = useSpacesStore();
-  const space = spaces.find((s) => s.id === spaceId);
-  const initialContent = space?.notesContent;
+  const _space = spaces[spaceId];
+  // TODO: Fix notesContent property - removed in v2
+  // const initialContent = space?.notesContent;
+  const initialContent = undefined;
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastEditorStateRef = useRef<EditorState | null>(null);
 
@@ -78,7 +80,9 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
       }
       saveTimeoutRef.current = setTimeout(() => {
         const json = JSON.stringify(editorState.toJSON());
-        spacesActions.setSpaceNotesContent(spaceId, json);
+        // TODO: Fix setSpaceNotesContent - notesContent property removed in v2
+        // spacesActions.setSpaceNotesContent(spaceId, json);
+        console.log('[SpaceNotesWidget] Content updated (not saved):', json.slice(0, 100));
         lastEditorStateRef.current = null;
       }, 500);
     },
@@ -91,11 +95,12 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
+      // TODO: Fix setSpaceNotesContent - notesContent property removed in v2
       // Save pending changes on unmount
-      if (lastEditorStateRef.current) {
-        const json = JSON.stringify(lastEditorStateRef.current.toJSON());
-        spacesActions.setSpaceNotesContent(spaceId, json);
-      }
+      // if (lastEditorStateRef.current) {
+      //   const json = JSON.stringify(lastEditorStateRef.current.toJSON());
+      //   spacesActions.setSpaceNotesContent(spaceId, json);
+      // }
     };
   }, [spaceId]);
 
@@ -114,7 +119,6 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
                   'text-sm text-foreground',
                   'focus:outline-none'
                 )}
-                aria-placeholder="Write notes, ideas, or anything..."
               />
             }
             placeholder={

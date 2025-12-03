@@ -20,7 +20,7 @@ interface AgentSpaceWidgetProps {
 
 export function AgentSpaceWidget({ spaceId }: AgentSpaceWidgetProps) {
   const { spaces } = useSpacesStore();
-  const space = spaces.find((s) => s.id === spaceId);
+  const space = spaces[spaceId];
   const hasRepo = Boolean(space?.repo?.path);
 
   const sessions = useAgentSessionsForSpace(spaceId);

@@ -19,6 +19,6 @@ export const manifest: ModuleManifest = {
 
   storageKey: 'maestro-terminal',
 
-  permissions: ['storage', 'system'],
+  permissions: ['storage'],
 };
 
