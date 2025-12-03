@@ -592,7 +592,7 @@ export default class WorkspaceMcpModule extends MaestroModule {
       annotations: { idempotentHint: true },
       handler: async (args) => {
         try {
-          const result = await WorkspaceActions.reorderSpace(args.spaceId, args.newPosition);
+          const result = await WorkspaceActions.reorderSpace(args.spaceId);
           return mcpSuccess(result);
         } catch (error) {
           return mcpErrors.spaceNotFound(args.spaceId);
