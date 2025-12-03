@@ -15,12 +15,15 @@ import {
   workspaceTasksComputed,
   workspaceTasksHistory,
   type WorkspaceTask,
+  type TaskWithDepth,
 } from '@/stores/workspace-tasks.store';
 
 export interface TasksDataResult {
   /** All tasks for a space (non-archived, sorted by position) */
   tasks: WorkspaceTask[];
-  /** Task IDs for drag-and-drop */
+  /** Tasks with depth info, flattened in display order */
+  tasksWithDepth: TaskWithDepth[];
+  /** Task IDs for drag-and-drop (in display order) */
   taskIds: string[];
   /** Add a new task */
   addTask: (content: string) => WorkspaceTask;
@@ -34,6 +37,12 @@ export interface TasksDataResult {
   reorderTasks: (orderedIds: string[]) => void;
   /** Toggle favourite status */
   toggleFavourite: (taskId: string) => void;
+  /** Move a task to a position, optionally nesting under a parent */
+  moveTask: (taskId: string, targetIndex: number, parentId?: string) => void;
+  /** Set a task's parent (for nesting) */
+  setTaskParent: (taskId: string, parentId: string | undefined) => void;
+  /** Get the depth of a task */
+  getTaskDepth: (taskId: string) => number;
   /** Undo last change */
   undo: () => void;
   /** Redo last undone change */
@@ -52,14 +61,20 @@ export interface TasksDataResult {
 export function useTasksData(spaceId: string): TasksDataResult {
   const { tasks: allTasks } = useWorkspaceTasksStore();
 
-  // Filter and sort tasks for this space
-  const { tasks, taskIds } = useMemo(() => {
+  // Get hierarchical tasks and flatten for display
+  const { tasks, tasksWithDepth, taskIds } = useMemo(() => {
+    // Get flat list for backward compatibility
     const filtered = allTasks
       .filter((t) => t.spaceId === spaceId && !t.archivedAt)
       .sort((a, b) => a.position - b.position);
+
+    // Get hierarchical structure (flattened in display order)
+    const withDepth = workspaceTasksComputed.getFlattenedTasksWithDepth(spaceId);
+
     return {
       tasks: filtered,
-      taskIds: filtered.map((t) => t.id),
+      tasksWithDepth: withDepth,
+      taskIds: withDepth.map((t) => t.id),
     };
   }, [allTasks, spaceId]);
 
@@ -92,6 +107,18 @@ export function useTasksData(spaceId: string): TasksDataResult {
     workspaceTasksActions.toggleFavourite(taskId);
   }, []);
 
+  const moveTask = useCallback((taskId: string, targetIndex: number, parentId?: string) => {
+    workspaceTasksActions.moveTask(taskId, targetIndex, parentId);
+  }, []);
+
+  const setTaskParent = useCallback((taskId: string, parentId: string | undefined) => {
+    workspaceTasksActions.setTaskParent(taskId, parentId);
+  }, []);
+
+  const getTaskDepth = useCallback((taskId: string) => {
+    return workspaceTasksComputed.getTaskDepth(taskId);
+  }, []);
+
   const undo = useCallback(() => {
     if (workspaceTasksHistory.canUndo()) {
       workspaceTasksHistory.undo();
@@ -110,6 +137,7 @@ export function useTasksData(spaceId: string): TasksDataResult {
 
   return {
     tasks,
+    tasksWithDepth,
     taskIds,
     addTask,
     toggleTask,
@@ -117,6 +145,9 @@ export function useTasksData(spaceId: string): TasksDataResult {
     archiveTask,
     reorderTasks,
     toggleFavourite,
+    moveTask,
+    setTaskParent,
+    getTaskDepth,
     undo,
     redo,
     canUndo,
