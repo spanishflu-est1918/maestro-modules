@@ -5,8 +5,8 @@
  * - SpaceWidget: Editable bubble showing the current focus/next action
  * - Command: Quick focus to set what's next
  *
- * The "what's next" text is stored on the space itself (space.next)
- * and synced across desktop/mobile.
+ * The "what's next" text is stored in the global whats-next.store
+ * and persisted to IndexedDB.
  */
 
 import { MaestroModule } from '@/lib/maestro-sdk';

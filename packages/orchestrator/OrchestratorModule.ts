@@ -1,6 +1,6 @@
 /**
  * Orchestrator Module
- * 
+ *
  * Automates project startup workflows with:
  * - Launch button in SpaceCard tab row (WorkflowLaunchButton)
  * - Workflow configuration drawer

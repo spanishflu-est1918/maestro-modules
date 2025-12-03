@@ -11,21 +11,18 @@
  * This widget only shows when workflow is actively running/paused/error/complete.
  */
 
-import React, { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Play, Square, RotateCcw, ChevronRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk';
-import type { WorkflowStep } from '@/types';
 import { useSpacesStore } from '@/stores/spaces.store';
+import { useWorkflow } from './hooks/useWorkflow';
 import { useWorkflowExecution } from './hooks/useWorkflowExecution';
 
 export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces[spaceId];
-  // TODO: Fix workflow property - removed in v2
-  // Fix: Stable reference for workflow array with explicit type
-  // const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
-  const workflow = useMemo<WorkflowStep[]>(() => [], []);
+  const { steps: workflow } = useWorkflow(spaceId);
   
   const {
     state,

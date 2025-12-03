@@ -5,7 +5,7 @@
  * Shows a popover with workflow execution status when running.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Play,
   Square,
@@ -19,8 +19,8 @@ import {
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { WorkflowStep } from '@/types';
 import { useSpacesStore } from '@/stores/spaces.store';
+import { useWorkflow } from './hooks/useWorkflow';
 import { useWorkflowExecution } from './hooks/useWorkflowExecution';
 import { WorkflowDrawer } from './WorkflowDrawer';
 
@@ -31,11 +31,8 @@ interface WorkflowLaunchButtonProps {
 export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   const spacesStore = useSpacesStore();
   const space = spacesStore.spaces[spaceId];
-  // TODO: Fix workflow property - removed in v2
-  // Fix: Stable reference for workflow array with explicit type to prevent effect re-runs
-  // const workflow = useMemo(() => space?.workflow ?? [], [space?.workflow]);
-  const workflow = useMemo<WorkflowStep[]>(() => [], []);
-  
+  const { steps: workflow } = useWorkflow(spaceId);
+
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   

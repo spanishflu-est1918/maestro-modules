@@ -1,105 +1,59 @@
 /**
  * useWorkflow Hook
- * 
+ *
  * CRUD operations for workflow steps on a space.
+ * Uses the orchestrator module's own store for persistence.
  */
 
 import { useCallback } from 'react';
 import type { WorkflowStep } from '@/types';
-// import { getSpacesStore } from '@/stores/spaces.store';
+import { useOrchestratorStore, orchestratorActions } from '../store';
 
 interface UseWorkflowReturn {
-  /** Get workflow steps for a space */
-  getWorkflow: (spaceId: string) => WorkflowStep[];
+  /** Workflow steps for the space (reactive) */
+  steps: WorkflowStep[];
   /** Add a step to the workflow */
-  addStep: (spaceId: string, step: Omit<WorkflowStep, 'id'>) => WorkflowStep;
+  addStep: (step: Omit<WorkflowStep, 'id'>) => WorkflowStep;
   /** Update a step */
-  updateStep: (spaceId: string, stepId: string, updates: Partial<Omit<WorkflowStep, 'id'>>) => void;
+  updateStep: (stepId: string, updates: Partial<Omit<WorkflowStep, 'id'>>) => void;
   /** Remove a step */
-  removeStep: (spaceId: string, stepId: string) => void;
+  removeStep: (stepId: string) => void;
   /** Reorder steps */
-  reorderSteps: (spaceId: string, steps: WorkflowStep[]) => void;
+  reorderSteps: (steps: WorkflowStep[]) => void;
   /** Clear all steps */
-  clearWorkflow: (spaceId: string) => void;
+  clearWorkflow: () => void;
 }
 
-export function useWorkflow(): UseWorkflowReturn {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const getWorkflow = useCallback((_spaceId: string): WorkflowStep[] => {
-    // const store = getSpacesStore();
-    // Note: workflow doesn't exist on Space type yet - returning empty array
-    return []; // space?.workflow ?? [];
-  }, []);
+export function useWorkflow(spaceId: string): UseWorkflowReturn {
+  const state = useOrchestratorStore();
+  // Cast to mutable - the snapshot is readonly but we return a copy for consumers
+  const steps = (state.workflows[spaceId]?.steps ?? []) as WorkflowStep[];
 
-  const addStep = useCallback((spaceId: string, step: Omit<WorkflowStep, 'id'>): WorkflowStep => {
-    const newStep: WorkflowStep = {
-      ...step,
-      id: crypto.randomUUID(),
-    };
+  const addStep = useCallback((step: Omit<WorkflowStep, 'id'>): WorkflowStep => {
+    return orchestratorActions.addStep(spaceId, step);
+  }, [spaceId]);
 
-    // Note: workflow doesn't exist on Space type yet - commenting out for now
-    // const store = getSpacesStore();
-    //   const workflow = space.workflow ?? [];
-    //   spacesActions.updateSpace(spaceId, {
-    //     workflow: [...workflow, newStep],
-    //   });
-    // }
-    console.warn('[useWorkflow] addStep called (not implemented):', spaceId, newStep);
-
-    return newStep;
-  }, []);
-  
   const updateStep = useCallback((
-    spaceId: string,
     stepId: string,
     updates: Partial<Omit<WorkflowStep, 'id'>>
   ): void => {
-    // Note: workflow doesn't exist on Space type yet - commenting out for now
-    // const store = getSpacesStore();
-    // const space = store.spaces[spaceId];
-    // if (!space?.workflow) return;
-    //
-    // const workflow = space.workflow.map(step =>
-    //   step.id === stepId ? { ...step, ...updates } : step
-    // );
-    //
-    // spacesActions.updateSpace(spaceId, { workflow });
-    console.warn('[useWorkflow] updateStep called (not implemented):', spaceId, stepId, updates);
-  }, []);
-  
-  const removeStep = useCallback((spaceId: string, stepId: string): void => {
-    // Note: workflow doesn't exist on Space type yet - commenting out for now
-    // const store = getSpacesStore();
-    // const space = store.spaces[spaceId];
-    // if (!space?.workflow) return;
-    //
-    // // Remove the step
-    // const workflow = space.workflow.filter(step => step.id !== stepId);
-    //
-    // // Also remove this step from any dependsOn arrays
-    // const cleanedWorkflow = workflow.map(step => ({
-    //   ...step,
-    //   dependsOn: step.dependsOn?.filter(depId => depId !== stepId),
-    // }));
-    //
-    // spacesActions.updateSpace(spaceId, { workflow: cleanedWorkflow });
-    console.warn('[useWorkflow] removeStep called (not implemented):', spaceId, stepId);
-  }, []);
-  
-  const reorderSteps = useCallback((spaceId: string, steps: WorkflowStep[]): void => {
-    // Note: workflow doesn't exist on Space type yet - commenting out for now
-    // spacesActions.updateSpace(spaceId, { workflow: steps });
-    console.warn('[useWorkflow] reorderSteps called (not implemented):', spaceId, steps.length);
-  }, []);
+    orchestratorActions.updateStep(spaceId, stepId, updates);
+  }, [spaceId]);
 
-  const clearWorkflow = useCallback((spaceId: string): void => {
-    // Note: workflow doesn't exist on Space type yet - commenting out for now
-    // spacesActions.updateSpace(spaceId, { workflow: [] });
-    console.warn('[useWorkflow] clearWorkflow called (not implemented):', spaceId);
-  }, []);
-  
+  const removeStep = useCallback((stepId: string): void => {
+    orchestratorActions.removeStep(spaceId, stepId);
+  }, [spaceId]);
+
+  const reorderSteps = useCallback((newSteps: WorkflowStep[]): void => {
+    orchestratorActions.reorderSteps(spaceId, newSteps);
+  }, [spaceId]);
+
+  const clearWorkflow = useCallback((): void => {
+    orchestratorActions.clearWorkflow(spaceId);
+  }, [spaceId]);
+
   return {
-    getWorkflow,
+    steps,
     addStep,
     updateStep,
     removeStep,

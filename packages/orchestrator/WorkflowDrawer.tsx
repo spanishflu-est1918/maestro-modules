@@ -43,8 +43,7 @@ interface WorkflowDrawerProps {
 function StepListView() {
   const spaceId = useWorkflowDrawerContext();
   const { setView } = useFamilyDrawer();
-  const { getWorkflow, removeStep } = useWorkflow();
-  const steps = getWorkflow(spaceId);
+  const { steps, removeStep } = useWorkflow(spaceId);
   
   const getStepIcon = (type: string) => {
     switch (type) {
@@ -116,7 +115,7 @@ function StepListView() {
                 <Settings2 className="w-4 h-4" />
               </button>
               <button
-                onClick={() => removeStep(spaceId, step.id)}
+                onClick={() => removeStep(step.id)}
                 className="p-1 text-muted-foreground hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <Trash2 className="w-4 h-4" />
@@ -206,44 +205,43 @@ function AddStepView() {
 function EditStepView() {
   const spaceId = useWorkflowDrawerContext();
   const { setView } = useFamilyDrawer();
-  const { getWorkflow, addStep, updateStep } = useWorkflow();
-  const steps = getWorkflow(spaceId);
+  const { steps, addStep, updateStep } = useWorkflow(spaceId);
   const stopPropagation = useStopPropagation();
-  
+
   const editStepId = sessionStorage.getItem('orchestrator-edit-step');
   const newStepType = sessionStorage.getItem('orchestrator-new-step-type');
-  
+
   const existingStep = editStepId ? steps.find(s => s.id === editStepId) : null;
   const isNew = !existingStep;
   const stepType = existingStep?.type ?? newStepType ?? 'terminal';
-  
+
   const [name, setName] = useState(existingStep?.name ?? '');
   const [config, setConfig] = useState<DockerStepConfig | TerminalStepConfig>(
     existingStep?.config ?? getDefaultConfig(stepType)
   );
   const [dependsOn, setDependsOn] = useState<string[]>(existingStep?.dependsOn ?? []);
-  
+
   const handleSave = () => {
     if (isNew) {
-      addStep(spaceId, {
+      addStep({
         name: name || getDefaultName(stepType),
         type: stepType as 'docker' | 'terminal' | 'terminal-interactive',
         config,
         dependsOn: dependsOn.length > 0 ? dependsOn : undefined,
       });
     } else if (editStepId) {
-      updateStep(spaceId, editStepId, {
+      updateStep(editStepId, {
         name: name || getDefaultName(stepType),
         config,
         dependsOn: dependsOn.length > 0 ? dependsOn : undefined,
       });
     }
-    
+
     sessionStorage.removeItem('orchestrator-edit-step');
     sessionStorage.removeItem('orchestrator-new-step-type');
     setView('list');
   };
-  
+
   // Other steps that can be dependencies (exclude self)
   const availableDeps = steps.filter(s => s.id !== editStepId);
   
