@@ -32,7 +32,7 @@ const DB_VERSION = 1;
 let dbPromise: Promise<IDBPDatabase<CopilotDB>>;
 
 function getDB() {
-  if (!dbPromise) {
+  if (dbPromise === undefined) {
     dbPromise = openDB<CopilotDB>(DB_NAME, DB_VERSION, {
       upgrade(db) {
         // Conversations store

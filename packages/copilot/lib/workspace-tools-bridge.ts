@@ -129,7 +129,8 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
  */
 export function initWorkspaceToolsBridge() {
   // Listen for tool execution requests from main process
-  const cleanup = window.electron.on('workspace-tools:request', async (request: unknown) => {
+  const cleanup = window.electron.on('workspace-tools:request', (request: unknown) => {
+    void (async () => {
     const { requestId, toolName, args } = request as {
       requestId: string;
       toolName: string;
@@ -157,6 +158,7 @@ export function initWorkspaceToolsBridge() {
         error: error instanceof Error ? error.message : 'Tool execution failed',
       });
     }
+    })();
   });
 
   return cleanup;

@@ -6,7 +6,7 @@
 
 import { useCallback } from 'react';
 import type { WorkflowStep } from '@/types';
-import { getSpacesStore } from '@/stores/spaces.store';
+// import { getSpacesStore } from '@/stores/spaces.store';
 
 interface UseWorkflowReturn {
   /** Get workflow steps for a space */
@@ -24,9 +24,9 @@ interface UseWorkflowReturn {
 }
 
 export function useWorkflow(): UseWorkflowReturn {
-  const getWorkflow = useCallback((spaceId: string): WorkflowStep[] => {
-    const store = getSpacesStore();
-    const _space = store.spaces[spaceId];
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const getWorkflow = useCallback((_spaceId: string): WorkflowStep[] => {
+    // const store = getSpacesStore();
     // Note: workflow doesn't exist on Space type yet - returning empty array
     return []; // space?.workflow ?? [];
   }, []);
@@ -39,8 +39,6 @@ export function useWorkflow(): UseWorkflowReturn {
 
     // Note: workflow doesn't exist on Space type yet - commenting out for now
     // const store = getSpacesStore();
-    // const space = store.spaces[spaceId];
-    // if (space) {
     //   const workflow = space.workflow ?? [];
     //   spacesActions.updateSpace(spaceId, {
     //     workflow: [...workflow, newStep],

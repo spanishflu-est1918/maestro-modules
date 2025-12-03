@@ -41,7 +41,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   useEffect(() => {
     const handleStart = (e: CustomEvent<{ spaceId: string }>) => {
       if (e.detail.spaceId === spaceId && workflow.length > 0) {
-        start(workflow);
+        void start(workflow);
       }
     };
     
@@ -53,7 +53,7 @@ export function OrchestratorWidget({ spaceId }: SpaceWidgetProps) {
   }, [spaceId, workflow, start]);
   
   const handleRestart = () => {
-    start(workflow);
+    void start(workflow);
   };
   
   // Only show when actively running, paused, error, or recently complete

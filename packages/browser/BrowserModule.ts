@@ -37,7 +37,7 @@ export default class BrowserModule extends MaestroModule {
   private openNewBrowser() {
     const { activeSpace } = this.app.workspace;
     if (activeSpace) {
-      this.openTab('browser', { title: 'New Tab' });
+      void this.openTab('browser', { title: 'New Tab' });
     }
   }
 }

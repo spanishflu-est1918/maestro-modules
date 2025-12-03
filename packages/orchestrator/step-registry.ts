@@ -52,7 +52,7 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
       const startResult = await window.maestro.orchestrator.dockerStart(config.container);
       
       if (!startResult.success) {
-        const error = `Failed to start container ${config.container}: ${startResult.error}`;
+        const error = `Failed to start container ${config.container}: ${startResult.error || 'Unknown error'}`;
         emit({ type: 'step-failed', stepId: step.id, error });
         return { success: false, error };
       }
@@ -111,7 +111,7 @@ const executeDockerStep: StepExecutor<DockerStepConfig> = async (config, context
       });
 
       if (!runResult.success) {
-        const error = `Failed to run container ${config.container}: ${runResult.error}`;
+        const error = `Failed to run container ${config.container}: ${runResult.error || 'Unknown error'}`;
         emit({ type: 'step-failed', stepId: step.id, error });
         return { success: false, error };
       }
@@ -295,6 +295,7 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
     }
     
     // Create terminal tab with initial command
+    console.log(`[StepRegistry] Executing step ${step.id}: ${step.name}`);
     console.log('[Orchestrator] Creating terminal for interactive step:', { command, cwd, name: config.name || step.name });
     const tab = appActions.openTab(spaceId, 'terminal', config.name || step.name, {
       terminalState: {

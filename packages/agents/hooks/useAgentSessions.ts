@@ -61,7 +61,7 @@ export function useActiveAgentCount(spaceId: string): number {
 export function useGlobalAgentCounts(): { active: number; needsInput: number; total: number } {
   const store = useAgentStore();
   return useMemo(() => {
-    const sessions = Object.values(store.sessions) as AgentSession[];
+    const sessions = Object.values(store.sessions) ;
     const active = sessions.filter(s => s.status === 'active').length;
     const needsInput = sessions.filter(s => s.status === 'needs_input').length;
     return { active, needsInput, total: active + needsInput };

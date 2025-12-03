@@ -14,7 +14,7 @@ import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { EditorState } from 'lexical';
-import { useSpacesStore } from '@/stores/spaces.store';
+// import { useSpacesStore } from '@/stores/spaces.store';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk/types';
 import { cn } from '@/lib/utils';
 
@@ -53,8 +53,7 @@ const nodes = [
 ];
 
 export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
-  const { spaces } = useSpacesStore();
-  const _space = spaces[spaceId];
+  // const { spaces } = useSpacesStore();
   // TODO: Fix notesContent property - removed in v2
   // const initialContent = space?.notesContent;
   const initialContent = undefined;
@@ -86,7 +85,7 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
         lastEditorStateRef.current = null;
       }, 500);
     },
-    [spaceId]
+    []
   );
 
   // Cleanup timeout on unmount and save pending changes
@@ -102,7 +101,7 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
       //   spacesActions.setSpaceNotesContent(spaceId, json);
       // }
     };
-  }, [spaceId]);
+  }, []);
 
   return (
     <LexicalComposer initialConfig={editorConfig}>

@@ -21,7 +21,6 @@ import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { EditorState } from 'lexical';
-import { useMaestroSpaces } from '@/lib/module-hooks';
 import { cn } from '@/lib/utils';
 import type { ModuleProps } from '@/lib/module-types';
 
@@ -65,9 +64,8 @@ const nodes = [
 
 export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const { getSpace, updateSpace } = useMaestroSpaces();
+  // const { getSpace, updateSpace } = useMaestroSpaces();
 
-  const _space = getSpace(spaceId);
   // Note: notesContent doesn't exist on Space type yet - commenting out for now
   const initialContent = undefined; // space?.notesContent;
 
@@ -94,7 +92,7 @@ export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
         console.log('[NotesEmbedded] Content updated (not saved):', json.slice(0, 100));
       }, 500);
     },
-    [spaceId, updateSpace]
+    []
   );
 
   // Cleanup timeout on unmount

@@ -261,9 +261,9 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
   const handleDelete = () => {
     if (confirm(`Delete ${displayName}?`)) {
       if (node.type === 'note') {
-        notesActions.deleteNote(node.id);
+        void notesActions.deleteNote(node.id);
       } else {
-        notesActions.deleteFolder(node.id);
+        void notesActions.deleteFolder(node.id);
       }
     }
   };
@@ -353,7 +353,7 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
             {node.type === 'note' && (
               <>
                 <DropdownMenuItem onClick={handlePin}>{isPinned ? 'Unpin' : 'Pin'}</DropdownMenuItem>
-                <DropdownMenuItem onClick={handleCopyLink}>
+                <DropdownMenuItem onClick={() => void handleCopyLink()}>
                   <Link size={14} className="mr-2" />
                   Copy Obsidian URI
                 </DropdownMenuItem>

@@ -70,7 +70,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
   useEffect(() => {
     const handleStart = (e: CustomEvent<{ spaceId: string }>) => {
       if (e.detail.spaceId === spaceId && workflow.length > 0) {
-        start(workflow);
+        void start(workflow);
         setPopoverOpen(true);
       }
     };
@@ -99,7 +99,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
     e.stopPropagation();
     
     if (state.status === 'idle' && workflow.length > 0) {
-      start(workflow);
+      void start(workflow);
       setPopoverOpen(true);
     } else if (state.status !== 'idle') {
       setPopoverOpen(true);
@@ -247,7 +247,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
           <div className="p-2 border-t border-zinc-700 flex items-center gap-2">
             {state.status === 'idle' && (
               <button
-                onClick={() => start(workflow)}
+                onClick={() => void start(workflow)}
                 className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 rounded transition-colors"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
@@ -277,7 +277,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
             
             {state.status === 'error' && (
               <button
-                onClick={() => start(workflow)}
+                onClick={() => void start(workflow)}
                 className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-400 bg-rose-500/20 hover:bg-rose-500/30 rounded transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -287,7 +287,7 @@ export function WorkflowLaunchButton({ spaceId }: WorkflowLaunchButtonProps) {
             
             {state.status === 'complete' && (
               <button
-                onClick={() => start(workflow)}
+                onClick={() => void start(workflow)}
                 className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 rounded transition-colors"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />

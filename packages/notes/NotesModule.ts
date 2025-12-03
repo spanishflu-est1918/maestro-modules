@@ -38,7 +38,7 @@ export default class NotesModule extends MaestroModule {
       id: 'new-note',
       name: 'Create New Note',
       shortcut: 'Cmd+Shift+N',
-      callback: () => this.createNote(),
+      callback: () => void this.createNote(),
     });
 
     console.log('[NotesModule] Loaded');
@@ -52,7 +52,7 @@ export default class NotesModule extends MaestroModule {
     const { activeSpace } = this.app.workspace;
     if (activeSpace) {
       // Open notes tab and create a new note
-      this.openTab('notes', { createNew: true });
+      void this.openTab('notes', { createNew: true });
     }
   }
 }

@@ -188,13 +188,13 @@ export const copilotActions = {
   setActiveConversation(id: string) {
     if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     copilotStorage.history.value.activeConversationId = id;
-    copilotStorage.persist();
+    void copilotStorage.persist();
   },
 
   async saveMessage(message: UIMessage) {
     if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
     if (!copilotStorage.history.value.activeConversationId) return;
-    await copilotDB.saveMessage(copilotStorage.history.value.activeConversationId, message);
+    void copilotDB.saveMessage(copilotStorage.history.value.activeConversationId, message);
     // Refresh conversations list to update timestamps/titles
     await this.loadConversations();
   },

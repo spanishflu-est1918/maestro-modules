@@ -353,8 +353,8 @@ function DockerConfigForm({
   const stopPropagation = useStopPropagation();
 
   useEffect(() => {
-    window.maestro.orchestrator.listDockerContainers().then(setContainers);
-    window.maestro.orchestrator.listDockerImages().then(setImages);
+    void window.maestro.orchestrator.listDockerContainers().then(setContainers);
+    void window.maestro.orchestrator.listDockerImages().then(setImages);
   }, []);
 
   return (

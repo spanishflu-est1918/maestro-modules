@@ -88,6 +88,8 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   const { activeConversationId, provider, model, openRouterModel } =
     useCopilotStore();
 
+
+
   // Get reactive workspace context - updates in real-time as stores change
   const workspaceContext = useWorkspaceContext();
 
@@ -125,7 +127,7 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   // Handler for the isolated input component - v6 uses sendMessage
   const handleSendMessage = useCallback(
     (message: string) => {
-      sendMessage({ text: message });
+      void sendMessage({ text: message });
     },
     [sendMessage]
   );

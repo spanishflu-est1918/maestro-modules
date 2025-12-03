@@ -51,7 +51,7 @@ export function NotesEditor({ noteId }: NotesEditorProps) {
   }
 
   const handleChange = (value: SerializedEditorState) => {
-    notesActions.updateNote(noteId, value as SerializedEditorState);
+    notesActions.updateNote(noteId, value );
   };
 
   const formatDate = (date: Date) => {

@@ -130,7 +130,7 @@ export class AgentMonitorService extends EventEmitter {
         // Ntfy notification
         const projectName = session.projectPath.split('/').pop() || 'Unknown Project';
         void notifyNeedsInput(
-          AGENT_TYPE_NAMES[session.agentType] || session.agentType,
+          AGENT_TYPE_NAMES[session.agentType] || session.agentType || 'Unknown',
           projectName
         );
       }
@@ -596,7 +596,7 @@ export class AgentMonitorService extends EventEmitter {
     // Check for new processes
     for (const proc of processes) {
       if (!previousPids.has(proc.pid)) {
-        console.log(`[AgentMonitorService] New ${proc.agentType} process: PID ${proc.pid}`);
+        console.log(`[AgentMonitorService] New ${proc.agentType || 'unknown'} process: PID ${proc.pid}`);
         this.emit('process:detected', proc);
 
         // Try to match with existing session by CWD
@@ -615,7 +615,7 @@ export class AgentMonitorService extends EventEmitter {
     // Check for exited processes
     for (const proc of this.lastProcesses) {
       if (!currentPids.has(proc.pid)) {
-        console.log(`[AgentMonitorService] ${proc.agentType} process exited: PID ${proc.pid}`);
+        console.log(`[AgentMonitorService] ${proc.agentType || 'unknown'} process exited: PID ${proc.pid}`);
         const agentType = proc.agentType ?? 'claude-code';
         this.emit('process:exited', { pid: proc.pid, agentType });
 
