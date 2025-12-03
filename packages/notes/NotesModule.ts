@@ -12,7 +12,7 @@ import { NotesTab } from './NotesTab';
 import { NotesEmbedded } from './NotesEmbedded';
 
 export default class NotesModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the tab view (full notes panel)
     this.registerTab({
       id: 'notes',

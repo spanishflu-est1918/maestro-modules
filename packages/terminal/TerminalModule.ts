@@ -13,7 +13,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { TerminalTab } from './TerminalTab';
 
 export default class TerminalModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the tab view (terminal panel)
     this.registerTab({
       id: 'terminal',
@@ -40,7 +40,7 @@ export default class TerminalModule extends MaestroModule {
   private openNewTerminal() {
     const { activeSpace } = this.app.workspace;
     if (activeSpace) {
-      this.openTab('terminal', { title: 'Terminal' });
+      void this.openTab('terminal', { title: 'Terminal' });
     }
   }
 }

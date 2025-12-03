@@ -19,7 +19,7 @@ import * as WorkspaceActions from '@/lib/workspace-actions';
 import { mcpErrors, mcpSuccess } from '@/lib/mcp/types';
 
 export default class WorkspaceMcpModule extends MaestroModule {
-  async onload(): Promise<void> {
+  onload(): void {
     // ─────────────────────────────────────────────────────────────────
     // SPACE TOOLS
     // ─────────────────────────────────────────────────────────────────

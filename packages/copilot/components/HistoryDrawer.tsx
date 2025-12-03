@@ -61,7 +61,7 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
                     className="opacity-0 group-hover:opacity-100 h-6 w-6 text-muted-foreground hover:text-destructive"
                     onClick={(e) => {
                       e.stopPropagation();
-                      copilotActions.deleteConversation(conv.id);
+                      void copilotActions.deleteConversation(conv.id);
                     }}
                   >
                     <Trash2 className="w-3 h-3" />

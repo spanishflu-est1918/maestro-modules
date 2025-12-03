@@ -10,7 +10,7 @@
 import { MaestroModule } from '@/lib/maestro-sdk';
 
 export default class OrchestratorModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register start project command
     this.addCommand({
       id: 'start-project',

@@ -129,7 +129,7 @@ export class AgentMonitorService extends EventEmitter {
         this.showNeedsInputNotification(session);
         // Ntfy notification
         const projectName = session.projectPath.split('/').pop() || 'Unknown Project';
-        notifyNeedsInput(
+        void notifyNeedsInput(
           AGENT_TYPE_NAMES[session.agentType] || session.agentType,
           projectName
         );
@@ -249,7 +249,7 @@ export class AgentMonitorService extends EventEmitter {
           this.showNeedsInputNotification(session);
           // Ntfy notification
           const projectName = session.projectPath.split('/').pop() || 'Unknown Project';
-          notifyNeedsInput(
+          void notifyNeedsInput(
             AGENT_TYPE_NAMES[session.agentType] || session.agentType,
             projectName
           );
@@ -333,7 +333,7 @@ export class AgentMonitorService extends EventEmitter {
     await this.registry.initialize();
 
     // Start utility process for file watching (Claude, Codex, Gemini)
-    await this.startWorker();
+    this.startWorker();
 
     // Start Cursor watcher for GUI Composer sessions
     this.cursorWatcher.start();
@@ -349,7 +349,7 @@ export class AgentMonitorService extends EventEmitter {
     console.log('[AgentMonitorService] Started');
   }
 
-  private async startWorker(): Promise<void> {
+  private startWorker(): void {
     // Get the path to the worker script
     // In development, it's in .vite/build, in production it's in resources
     const workerPath = app.isPackaged
@@ -394,7 +394,7 @@ export class AgentMonitorService extends EventEmitter {
     }
   }
 
-  async stop(): Promise<void> {
+  stop(): void {
     console.log('[AgentMonitorService] Stopping...');
 
     // Stop worker

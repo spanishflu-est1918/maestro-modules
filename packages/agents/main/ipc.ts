@@ -83,8 +83,8 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
   const service = getAgentMonitorService();
 
   // Clean up worktrees on app quit
-  app.on('before-quit', async () => {
-    await gitWorktreeService.cleanupAll();
+  app.on('before-quit', () => {
+    void gitWorktreeService.cleanupAll();
   });
 
   // Start the monitor service
@@ -223,7 +223,7 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
     return { success: true };
   });
 
-  ipcMain.handle(AGENT_CHANNELS.IS_ACTIVE, async (_, { sessionId }: { sessionId: string }) => {
+  ipcMain.handle(AGENT_CHANNELS.IS_ACTIVE, (_, { sessionId }: { sessionId: string }) => {
     return agentPtyService.isSessionActive(sessionId);
   });
 
@@ -237,7 +237,7 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
 
   ipcMain.handle(
     AGENT_CHANNELS.PTY_RESIZE,
-    async (_, { sessionId, cols, rows }: { sessionId: string; cols: number; rows: number }) => {
+    (_, { sessionId, cols, rows }: { sessionId: string; cols: number; rows: number }) => {
       agentPtyService.resize(sessionId, cols, rows);
       return { success: true };
     }
@@ -245,7 +245,7 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
 
   ipcMain.handle(
     AGENT_CHANNELS.PTY_WRITE,
-    async (_, { sessionId, data }: { sessionId: string; data: string }) => {
+    (_, { sessionId, data }: { sessionId: string; data: string }) => {
       agentPtyService.write(sessionId, data);
       return { success: true };
     }
@@ -278,9 +278,7 @@ export function cleanupAgentHandlers(): void {
 
   // Stop the monitor service
   const service = getAgentMonitorService();
-  service.stop().catch((error) => {
-    console.error('[AgentsModule] Failed to stop service:', error);
-  });
+  service.stop();
 }
 
 // ============================================

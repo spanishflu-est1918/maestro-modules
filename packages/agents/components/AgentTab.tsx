@@ -133,8 +133,8 @@ export function AgentTab({ spaceId, tabId, agentType, repoPath, sessionId }: Age
         status={status}
         hasActiveSession={activeSessionId !== null}
         isStarting={isStarting}
-        onStart={handleStart}
-        onStop={handleStop}
+        onStart={() => void handleStart()}
+        onStop={() => void handleStop()}
       />
 
       {/* Content area */}

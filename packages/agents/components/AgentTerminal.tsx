@@ -84,16 +84,16 @@ export function AgentTerminal({ sessionId, className = '' }: AgentTerminalProps)
 
     // Handle terminal input - send to PTY via IPC
     terminal.onData((data) => {
-      window.agent.ptyWrite(sessionId, data);
+      void window.agent.ptyWrite(sessionId, data);
     });
 
     // Handle resize
     terminal.onResize((e) => {
-      window.agent.ptyResize(sessionId, e.cols, e.rows);
+      void window.agent.ptyResize(sessionId, e.cols, e.rows);
     });
 
     // Initial resize notification
-    window.agent.ptyResize(sessionId, terminal.cols, terminal.rows);
+    void window.agent.ptyResize(sessionId, terminal.cols, terminal.rows);
 
     // Handle window resize
     const handleResize = () => {

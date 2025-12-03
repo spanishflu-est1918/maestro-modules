@@ -14,7 +14,7 @@ import { FavouritesOverlay } from './components/FavouritesOverlay';
 import { FavouritesStatusBarItem } from './components/FavouritesStatusBarItem';
 
 export default class FavouritesModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the favourites overlay (modal)
     this.registerOverlay({
       id: 'favourites-modal',

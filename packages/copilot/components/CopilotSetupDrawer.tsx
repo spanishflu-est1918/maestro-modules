@@ -197,7 +197,7 @@ function ChooseProviderView({
       />
 
       <div className="space-y-3 mt-6">
-        <FamilyDrawerButton onClick={handleSelectClaudeCode}>
+        <FamilyDrawerButton onClick={() => void handleSelectClaudeCode()}>
           <div className="w-10 h-10 rounded-xl bg-orange-500/20 flex items-center justify-center shrink-0">
             <Terminal className="w-5 h-5 text-orange-400" />
           </div>
@@ -236,7 +236,7 @@ function OpenRouterKeyView({
 
   const handleContinue = () => {
     if (!apiKey.trim()) return;
-    onComplete(apiKey.trim());
+    void onComplete(apiKey.trim());
   };
 
   return (
@@ -332,7 +332,7 @@ function OpenRouterModelView({
       }
     }
 
-    fetchModels();
+    void fetchModels();
   }, [apiKey]);
 
   // Organize models: popular first, then rest
@@ -496,7 +496,7 @@ function OpenRouterModelView({
           </Command>
 
           <Button
-            onClick={handleComplete}
+            onClick={() => void handleComplete()}
             disabled={!selectedModel}
             className="w-full h-12 text-base rounded-full"
           >

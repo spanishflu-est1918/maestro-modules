@@ -12,7 +12,7 @@ import { TasksTab } from './TasksTab';
 import { TasksEmbedded } from './TasksEmbedded';
 
 export default class TasksModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the tab view (Kanban board)
     this.registerTab({
       id: 'tasks',

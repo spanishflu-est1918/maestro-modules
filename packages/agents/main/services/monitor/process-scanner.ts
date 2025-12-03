@@ -150,7 +150,8 @@ export class ProcessScanner {
       });
 
     // Periodic scans
-    this.scanInterval = setInterval(async () => {
+    this.scanInterval = setInterval(() => {
+      void (async () => {
       try {
         const processes = await this.scan();
 
@@ -162,6 +163,7 @@ export class ProcessScanner {
       } catch (error) {
         console.error('[ProcessScanner] Polling scan error:', error);
       }
+      })();
     }, intervalMs);
   }
 

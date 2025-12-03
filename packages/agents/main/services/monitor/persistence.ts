@@ -70,7 +70,7 @@ export class AgentSessionPersistence {
     if (this.saveTimeout) {
       clearTimeout(this.saveTimeout);
     }
-    this.saveTimeout = setTimeout(() => this.save(), this.SAVE_DEBOUNCE_MS);
+    this.saveTimeout = setTimeout(() => void this.save(), this.SAVE_DEBOUNCE_MS);
   }
 
   // ============================================

@@ -13,7 +13,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { SpaceNotesWidget } from './components/SpaceNotesWidget';
 
 export default class SpaceNotesModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the space notes widget (collapsible in body)
     this.registerSpaceWidget({
       id: 'space-notes',

@@ -157,10 +157,10 @@ export const agentStoreActions = {
     window.electron.on('agent-monitor:focus-agent', (data: unknown) => {
       const { tabId, spaceId } = data as { sessionId: string; tabId?: string; spaceId?: string };
       if (tabId && spaceId) {
-        import('@/stores/workspace.store').then(({ navigationActions }) => {
+        void import('@/stores/workspace.store').then(({ navigationActions }) => {
           navigationActions.drillIn(spaceId);
         });
-        import('@/stores/windows.store').then(({ windowsActions }) => {
+        void import('@/stores/windows.store').then(({ windowsActions }) => {
           windowsActions.openWindow(tabId, 'floating');
         });
       }

@@ -71,7 +71,7 @@ export function LaunchAgentAction({ space }: SpaceActionProps) {
       );
 
       // Register pending tab for Jump to Terminal feature
-      window.agentMonitor.registerPendingAgentTab({
+      void window.agentMonitor.registerPendingAgentTab({
         tabId: newTab.id,
         spaceId: space.id,
         repoPath,

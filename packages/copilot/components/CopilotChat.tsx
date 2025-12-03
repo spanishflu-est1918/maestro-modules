@@ -144,7 +144,7 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
   useEffect(() => {
     if (messages.length > 0) {
       const lastMessage = messages[messages.length - 1];
-      copilotActions.saveMessage(lastMessage);
+      void copilotActions.saveMessage(lastMessage);
     }
   }, [messages]);
 
@@ -163,7 +163,7 @@ function CopilotChatInner({ apiUrl }: { apiUrl: string }) {
             {provider === 'claude-code' ? `Claude ${model}` : 'OpenRouter'}
           </span>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => copilotActions.createNewConversation()}>
+        <Button variant="ghost" size="icon" onClick={() => void copilotActions.createNewConversation()}>
           <Plus className="w-4 h-4" />
         </Button>
       </div>

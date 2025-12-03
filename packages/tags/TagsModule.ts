@@ -14,7 +14,7 @@ import { TagFilter } from './TagFilter';
 import { TagSelector } from './TagSelector';
 
 export default class TagsModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register tag selector as header widget
     this.registerSpaceWidget({
       id: 'tag-selector',

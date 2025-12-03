@@ -13,7 +13,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { WhatsNextEmbedded } from './WhatsNextEmbedded';
 
 export default class WhatsNextModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the space widget (embedded in SpaceCard header area, non-scrollable)
     this.registerSpaceWidget({
       id: 'whats-next-widget',

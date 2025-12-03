@@ -19,7 +19,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { PerformanceStatusBarItem } from './components/PerformanceStatusBarItem';
 
 export default class PerformanceModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register system metrics in status bar
     this.addStatusBarItem({
       id: 'system-metrics',

@@ -516,7 +516,8 @@ function watchDirectory(agentType: AgentType, dirPath: string, pattern: string):
   if (dirWatchers.has(dirPath)) return;
 
   try {
-    const watcher = fs.watch(dirPath, { recursive: true }, async (eventType, filename) => {
+    const watcher = fs.watch(dirPath, { recursive: true }, (eventType, filename) => {
+      void (async () => {
       if (!filename) return;
 
       const fullPath = join(dirPath, filename);
@@ -528,6 +529,7 @@ function watchDirectory(agentType: AgentType, dirPath: string, pattern: string):
       }
 
       await processFile(agentType, fullPath, isNew);
+      })();
     });
 
     dirWatchers.set(dirPath, watcher);
@@ -544,10 +546,12 @@ async function startWatching(): Promise<void> {
   }
 
   // Periodic rescan for new files
-  scanInterval = setInterval(async () => {
+  scanInterval = setInterval(() => {
+    void (async () => {
     for (const [agentType, config] of Object.entries(AGENT_WATCH_CONFIGS)) {
       await scanDirectory(agentType as AgentType, config.basePath, config.pattern);
     }
+    })();
   }, SCAN_INTERVAL_MS);
 
   // Periodic status check
@@ -580,7 +584,7 @@ function stopWatching(): void {
 function handleMessage(message: IncomingMessage): void {
   switch (message.type) {
     case 'start':
-      startWatching();
+      void startWatching();
       break;
 
     case 'stop':

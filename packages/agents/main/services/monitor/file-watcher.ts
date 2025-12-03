@@ -42,7 +42,7 @@ export class AgentFileWatcher extends EventEmitter {
 
     // Periodic scan for new files (since native fs.watch doesn't recurse well on all platforms)
     this.scanInterval = setInterval(() => {
-      this.scanForNewFiles();
+      void this.scanForNewFiles();
     }, this.SCAN_INTERVAL_MS);
   }
 
@@ -66,7 +66,7 @@ export class AgentFileWatcher extends EventEmitter {
         if (!filename) return;
 
         const filePath = join(config.basePath, filename);
-        this.handleFsEvent(agentType, eventType, filePath, config.pattern);
+        void this.handleFsEvent(agentType, eventType, filePath, config.pattern);
       });
 
       watcher.on('error', (error) => {
@@ -245,7 +245,7 @@ export class AgentFileWatcher extends EventEmitter {
     }
   }
 
-  async stop(): Promise<void> {
+  stop(): void {
     // Stop periodic scanning
     if (this.scanInterval) {
       clearInterval(this.scanInterval);

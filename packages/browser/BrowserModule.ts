@@ -10,7 +10,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { BrowserTab } from './BrowserTab';
 
 export default class BrowserModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the tab view (browser panel)
     this.registerTab({
       id: 'browser',

@@ -15,7 +15,7 @@ import { VaultOverlay } from './components/VaultOverlay';
 import { VaultStatusBarItem } from './components/VaultStatusBarItem';
 
 export default class VaultModule extends MaestroModule {
-  async onload() {
+  onload() {
     // Register the vault overlay (drawer)
     this.registerOverlay({
       id: 'vault-drawer',

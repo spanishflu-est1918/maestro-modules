@@ -99,6 +99,7 @@ export class AgentPtyService {
     cols = 80,
     rows = 24,
   }: PtySessionOptions) {
+    await Promise.resolve();
     const cliConfig = AGENT_CLI_CONFIG[agentType];
 
     console.log('[AgentPtyService] Starting PTY session:', {
