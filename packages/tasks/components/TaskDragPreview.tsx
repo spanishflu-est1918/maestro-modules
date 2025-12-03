@@ -1,0 +1,52 @@
+/**
+ * TaskDragPreview Component
+ *
+ * Ghost element shown while dragging a task.
+ * Shows nesting indicator when dragging right.
+ */
+
+import { Check, GripVertical, CornerDownRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
+
+export interface TaskDragPreviewProps {
+  task: TaskWithDepth;
+  isNesting: boolean;
+}
+
+export function TaskDragPreview({ task, isNesting }: TaskDragPreviewProps) {
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-1.5 px-2 py-1.5 rounded-md',
+        'bg-background shadow-lg border',
+        isNesting ? 'border-primary ring-2 ring-primary/20' : 'border-border'
+      )}
+    >
+      <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
+      <div
+        className={cn(
+          'w-4 h-4 rounded border-2',
+          'flex items-center justify-center',
+          task.completed ? 'bg-primary border-primary' : 'border-muted-foreground/30'
+        )}
+      >
+        {task.completed && <Check className="w-3 h-3 text-primary-foreground" strokeWidth={3} />}
+      </div>
+      <span
+        className={cn(
+          'text-xs leading-relaxed',
+          task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
+        )}
+      >
+        {task.content}
+      </span>
+      {isNesting && (
+        <span className="ml-auto text-[10px] text-primary font-medium flex items-center gap-1">
+          <CornerDownRight className="w-3 h-3" />
+          Nesting
+        </span>
+      )}
+    </div>
+  );
+}
