@@ -13,7 +13,7 @@ import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
 import { TaskRow } from './TaskRow';
 
 // Constants
-const INDENT_PX = 16;
+const INDENT_PX = 12;
 
 export interface SortableTaskRowProps {
   task: TaskWithDepth;

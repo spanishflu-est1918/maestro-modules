@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
 
 // Constants
-const INDENT_PX = 16;
+const INDENT_PX = 12;
 
 export interface TaskRowProps {
   task: TaskWithDepth;
@@ -111,11 +111,11 @@ export const TaskRow = memo(function TaskRow({
       data-task-id={task.id}
       data-depth={task.depth}
       className={cn(
-        'group/task flex items-center gap-1.5 pr-2 py-1.5 rounded-md',
+        'group/task flex items-center gap-1.5 pr-1 py-1.5 rounded-md',
         'transition-colors duration-100',
         isDragging ? 'opacity-30' : 'hover:bg-muted/40'
       )}
-      style={{ paddingLeft: 8 + task.depth * INDENT_PX }}
+      style={{ paddingLeft: 4 + task.depth * INDENT_PX }}
     >
       {/* Drag handle - always present, opacity changes */}
       <button
