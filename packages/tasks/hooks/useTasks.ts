@@ -61,6 +61,7 @@ export function useEmbeddedTasks(spaceId: string): UseEmbeddedTasksResult {
       canUndo: tasksUndoRedo.canUndo(),
       canRedo: tasksUndoRedo.canRedo(),
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- state.tasks triggers reactivity
   }, [state.tasks, spaceId]);
 
   // Actions
@@ -154,6 +155,7 @@ export function useKanbanTasks(spaceId: string): UseKanbanTasksResult {
       canUndo: tasksUndoRedo.canUndo(),
       canRedo: tasksUndoRedo.canRedo(),
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- state.tasks triggers reactivity
   }, [state.tasks, spaceId]);
 
   // Actions
@@ -241,6 +243,7 @@ export function useTaskDetail(taskId: string | null): UseTaskDetailResult {
   const task = useMemo(() => {
     if (!taskId) return undefined;
     return tasksSelectors.getTask(taskId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- state.tasks triggers reactivity
   }, [state.tasks, taskId]);
 
   // Actions

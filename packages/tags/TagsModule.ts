@@ -21,7 +21,6 @@ export default class TagsModule extends MaestroModule {
       component: TagSelector,
       section: 'header',
       order: 100, // Last in header
-      collapsible: false,
     });
 
     // Register the tag filter as a status bar item (left side)

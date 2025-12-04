@@ -55,6 +55,7 @@ export function FavouritesOverlay() {
     }
 
     return { favouritedTasks: favourited, groupedBySpace: grouped };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- store.tasks triggers reactivity
   }, [store.tasks, spaces]);
 
   const handleGoToSpace = useCallback((spaceId: string) => {

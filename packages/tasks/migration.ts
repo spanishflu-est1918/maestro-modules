@@ -215,10 +215,12 @@ function recalculatePositions(tasks: Task[]): void {
 
   tasks.forEach((task) => {
     const key = `${task.spaceId}:${task.status}`;
-    if (!groups.has(key)) {
-      groups.set(key, []);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.push(task);
+    } else {
+      groups.set(key, [task]);
     }
-    groups.get(key)!.push(task);
   });
 
   // Sort each group by original position/createdAt and reassign
@@ -246,6 +248,7 @@ export async function runTasksMigration(): Promise<void> {
     return;
   }
 
+  // eslint-disable-next-line no-console -- Migration logging is intentional
   console.log('[TasksMigration] Starting migration to version', CURRENT_MIGRATION_VERSION);
 
   // Read old data from IndexedDB
@@ -268,6 +271,7 @@ export async function runTasksMigration(): Promise<void> {
   if (workspaceTasksData?.tasks && workspaceTasksData.tasks.length > 0) {
     const migrated = migrateWorkspaceTasks(workspaceTasksData.tasks);
     migratedWorkspace.push(...migrated);
+    // eslint-disable-next-line no-console -- Migration logging is intentional
     console.log(`[TasksMigration] Migrated ${migrated.length} workspace tasks`);
   }
 
@@ -276,6 +280,7 @@ export async function runTasksMigration(): Promise<void> {
   if (kanbanTasksData?.tasks && kanbanTasksData.tasks.length > 0) {
     const migrated = migrateKanbanTasks(kanbanTasksData.tasks, tabToSpace);
     migratedKanban.push(...migrated);
+    // eslint-disable-next-line no-console -- Migration logging is intentional
     console.log(`[TasksMigration] Migrated ${migrated.length} kanban tasks`);
   }
 
@@ -295,6 +300,7 @@ export async function runTasksMigration(): Promise<void> {
   store.tasks = allTasks;
   store._migrationVersion = CURRENT_MIGRATION_VERSION;
 
+  // eslint-disable-next-line no-console -- Migration logging is intentional
   console.log(
     `[TasksMigration] Complete. Total tasks: ${allTasks.length} (${migratedWorkspace.length} from workspace, ${migratedKanban.length} from kanban)`
   );

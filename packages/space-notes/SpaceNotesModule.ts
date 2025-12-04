@@ -14,14 +14,11 @@ import { SpaceNotesWidget } from './components/SpaceNotesWidget';
 
 export default class SpaceNotesModule extends MaestroModule {
   onload() {
-    // Register the space notes widget (collapsible in body)
+    // Register the space notes widget
     this.registerSpaceWidget({
       id: 'space-notes',
       component: SpaceNotesWidget,
       section: 'body',
-      collapsible: true,
-      label: 'Notes',
-      icon: 'FileText',
       order: 20,
     });
 

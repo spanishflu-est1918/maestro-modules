@@ -72,12 +72,12 @@ export function useNotesData(spaceId: string): NotesDataResult {
 
   // Filter notes and folders for this space
   const notes = useMemo(
-    () => snap.notes.filter((n) => n.spaceId === spaceId) as Note[],
+    () => snap.notes.filter((n) => n.spaceId === spaceId),
     [snap.notes, spaceId]
   );
 
   const folders = useMemo(
-    () => snap.folders.filter((f) => f.spaceId === spaceId) as Folder[],
+    () => snap.folders.filter((f) => f.spaceId === spaceId),
     [snap.folders, spaceId]
   );
 
@@ -103,7 +103,7 @@ export function useNotesData(spaceId: string): NotesDataResult {
   // Active note
   const activeNoteId = snap.activeNoteId;
   const activeNote = activeNoteId
-    ? (snap.notes.find((n) => n.id === activeNoteId) as Note | undefined)
+    ? snap.notes.find((n) => n.id === activeNoteId)
     : undefined;
 
   // Actions bound to spaceId

@@ -39,9 +39,6 @@ export default class AgentsModule extends MaestroModule {
       component: AgentSpaceWidget,
       section: 'body',
       order: 5, // Before tasks
-      collapsible: true,
-      label: 'Agents',
-      icon: 'Bot',
     });
 
     // Register agent status row (footer widget showing repo + agents)
@@ -50,7 +47,6 @@ export default class AgentsModule extends MaestroModule {
       component: AgentStatusRow,
       section: 'footer',
       order: 1,
-      collapsible: false,
     });
 
     // Register space action (launch agent dropdown in header)

@@ -23,6 +23,7 @@ import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { EditorState } from 'lexical';
 import { cn } from '@/lib/utils';
+import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
 import type { ModuleProps } from '@/lib/module-types';
 
 interface NotesEmbeddedProps extends ModuleProps {
@@ -106,34 +107,36 @@ export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
   }, []);
 
   return (
-    <LexicalComposer initialConfig={editorConfig}>
-      <div className="relative flex-1 min-h-0">
-        <div className="relative min-h-0">
-          <RichTextPlugin
-            contentEditable={
-              <div className="relative">
-                <ContentEditable
-                  className={cn(
-                    'flex-1 outline-none overflow-y-auto p-2',
-                    'text-sm text-foreground',
-                    'focus:outline-none'
-                  )}
-                />
-              </div>
-            }
-            placeholder={
-              <div className="pointer-events-none absolute top-2 left-2 text-sm text-muted-foreground">
-                Write notes... (use # for headings, - for lists)
-              </div>
-            }
-            ErrorBoundary={LexicalErrorBoundary}
-          />
+    <CollapsibleWidget label="Notes" icon="FileText">
+      <LexicalComposer initialConfig={editorConfig}>
+        <div className="relative flex-1 min-h-0">
+          <div className="relative min-h-0">
+            <RichTextPlugin
+              contentEditable={
+                <div className="relative">
+                  <ContentEditable
+                    className={cn(
+                      'flex-1 outline-none overflow-y-auto p-2',
+                      'text-sm text-foreground',
+                      'focus:outline-none'
+                    )}
+                  />
+                </div>
+              }
+              placeholder={
+                <div className="pointer-events-none absolute top-2 left-2 text-sm text-muted-foreground">
+                  Write notes... (use # for headings, - for lists)
+                </div>
+              }
+              ErrorBoundary={LexicalErrorBoundary}
+            />
+          </div>
+          <HistoryPlugin />
+          <ListPlugin />
+          <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+          <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
         </div>
-        <HistoryPlugin />
-        <ListPlugin />
-        <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
-        <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
-      </div>
-    </LexicalComposer>
+      </LexicalComposer>
+    </CollapsibleWidget>
   );
 }

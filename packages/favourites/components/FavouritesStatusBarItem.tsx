@@ -9,6 +9,7 @@ export function FavouritesStatusBarItem() {
 
   const favouritedCount = useMemo(
     () => tasksSelectors.getFavouritedCount(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- store.tasks triggers reactivity
     [store.tasks]
   );
 

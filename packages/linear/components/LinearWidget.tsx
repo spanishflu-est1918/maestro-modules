@@ -10,7 +10,7 @@ import type { LinearIssue } from '../types';
 import type LinearModule from '../LinearModule';
 import { getModule } from '@/lib/maestro-sdk';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
 import { cn } from '@/lib/utils';
 
 function getLinearModule(): LinearModule | undefined {
@@ -79,101 +79,101 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 space-y-4">
-        <div className="text-destructive text-sm">{error}</div>
-        <Button onClick={handleRefresh} variant="outline" size="sm">
-          Retry
-        </Button>
-      </div>
+      <CollapsibleWidget label="Linear" icon="ListTodo">
+        <div className="flex flex-col items-center justify-center p-4 space-y-2">
+          <div className="text-destructive text-sm">{error}</div>
+          <Button onClick={handleRefresh} variant="outline" size="sm">
+            Retry
+          </Button>
+        </div>
+      </CollapsibleWidget>
     );
   }
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-medium">Linear</h3>
-          <span className="text-xs text-muted-foreground">·</span>
+    <CollapsibleWidget label="Linear" icon="ListTodo">
+      <div className="flex flex-col">
+        {/* Header actions */}
+        <div className="flex items-center justify-between pb-2">
           <span className="text-xs text-muted-foreground">{connection.projectName}</span>
-        </div>
+          <div className="flex items-center gap-1">
+            <Button
+              onClick={handleRefresh}
+              disabled={isSyncing}
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              title="Refresh issues"
+            >
+              <RefreshCw className={cn('h-3 w-3', isSyncing && 'animate-spin')} />
+            </Button>
 
-        <div className="flex items-center gap-1">
-          <Button
-            onClick={handleRefresh}
-            disabled={isSyncing}
-            variant="ghost"
-            size="icon"
-            title="Refresh issues"
-          >
-            <RefreshCw className={cn('h-4 w-4', isSyncing && 'animate-spin')} />
-          </Button>
+            <Button
+              onClick={handleOpenInLinear}
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              title="Open in Linear"
+            >
+              <ExternalLink className="h-3 w-3" />
+            </Button>
 
-          <Button
-            onClick={handleOpenInLinear}
-            variant="ghost"
-            size="icon"
-            title="Open in Linear"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </Button>
-
-          <Button
-            onClick={() => setQuickCreateOpen(!quickCreateOpen)}
-            variant="ghost"
-            size="icon"
-            title="Create issue"
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Quick create */}
-      {quickCreateOpen && (
-        <div className="px-4 py-3 border-b">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={quickCreateTitle}
-              onChange={(e) => setQuickCreateTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  handleQuickCreate();
-                } else if (e.key === 'Escape') {
-                  setQuickCreateOpen(false);
-                  setQuickCreateTitle('');
-                }
-              }}
-              placeholder="Issue title..."
-              className="flex-1 px-3 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              autoFocus
-            />
-            <Button onClick={handleQuickCreate} size="sm" disabled={!quickCreateTitle.trim()}>
-              Create
+            <Button
+              onClick={() => setQuickCreateOpen(!quickCreateOpen)}
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              title="Create issue"
+            >
+              <Plus className="h-3 w-3" />
             </Button>
           </div>
         </div>
-      )}
 
-      {/* Issue list */}
-      <ScrollArea className="flex-1">
-        <div className="p-4 space-y-4">
+        {/* Quick create */}
+        {quickCreateOpen && (
+          <div className="pb-2">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={quickCreateTitle}
+                onChange={(e) => setQuickCreateTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleQuickCreate();
+                  } else if (e.key === 'Escape') {
+                    setQuickCreateOpen(false);
+                    setQuickCreateTitle('');
+                  }
+                }}
+                placeholder="Issue title..."
+                className="flex-1 px-2 py-1 text-xs border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                autoFocus
+              />
+              <Button onClick={handleQuickCreate} size="sm" className="h-6 text-xs" disabled={!quickCreateTitle.trim()}>
+                Create
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Issue list */}
+        <div className="space-y-2">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-5 w-5 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center py-4">
+              <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
             </div>
           ) : issues.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-              <p className="text-sm">No issues found</p>
+            <div className="flex flex-col items-center justify-center py-4 text-muted-foreground">
+              <p className="text-xs">No issues found</p>
               <Button
                 onClick={() => setQuickCreateOpen(true)}
                 variant="outline"
                 size="sm"
-                className="mt-4"
+                className="mt-2 h-6 text-xs"
               >
-                <Plus className="h-4 w-4 mr-2" />
-                Create First Issue
+                <Plus className="h-3 w-3 mr-1" />
+                Create Issue
               </Button>
             </div>
           ) : (
@@ -185,17 +185,17 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
             />
           )}
         </div>
-      </ScrollArea>
 
-      {/* Footer info */}
-      {connection.lastSyncAt > 0 && (
-        <div className="px-4 py-2 border-t">
-          <p className="text-xs text-muted-foreground">
-            Last synced {new Date(connection.lastSyncAt).toLocaleTimeString()}
-          </p>
-        </div>
-      )}
-    </div>
+        {/* Footer info */}
+        {connection.lastSyncAt > 0 && (
+          <div className="pt-2 border-t mt-2">
+            <p className="text-[10px] text-muted-foreground">
+              Synced {new Date(connection.lastSyncAt).toLocaleTimeString()}
+            </p>
+          </div>
+        )}
+      </div>
+    </CollapsibleWidget>
   );
 }
 

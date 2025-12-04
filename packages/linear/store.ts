@@ -213,10 +213,12 @@ export const linearSelectors = {
           key = 'Other';
       }
 
-      if (!grouped.has(key)) {
-        grouped.set(key, []);
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.push(issue);
+      } else {
+        grouped.set(key, [issue]);
       }
-      grouped.get(key)!.push(issue);
     }
 
     return grouped;

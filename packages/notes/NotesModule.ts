@@ -28,9 +28,6 @@ export default class NotesModule extends MaestroModule {
       component: NotesEmbedded,
       section: 'body',
       order: 20, // After tasks
-      collapsible: true,
-      label: 'Notes',
-      icon: 'FileText',
     });
 
     // Register new note command

@@ -5,7 +5,7 @@
  * Shows: title, status, priority, labels, description, timestamps.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { X, Trash2, Archive, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,6 @@ import { useTaskDetail } from '../hooks';
 import {
   TASK_COLUMNS,
   PRIORITY_CONFIG,
-  type TaskStatus,
   type TaskPriority,
 } from '../types';
 
@@ -55,16 +54,17 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState('');
+  // Track which task we're editing to reset description when task changes
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [descriptionValue, setDescriptionValue] = useState('');
   const [newLabel, setNewLabel] = useState('');
   const [showLabelInput, setShowLabelInput] = useState(false);
 
-  // Sync description state when task changes
-  useEffect(() => {
-    if (task) {
-      setDescriptionValue(task.description || '');
-    }
-  }, [task?.id, task?.description]);
+  // Reset description when switching to a different task (not on every task update)
+  if (taskId !== editingTaskId) {
+    setEditingTaskId(taskId);
+    setDescriptionValue(task?.description || '');
+  }
 
   const handleTitleEdit = useCallback(() => {
     if (task) {

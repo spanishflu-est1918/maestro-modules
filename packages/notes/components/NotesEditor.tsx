@@ -90,7 +90,7 @@ export function NotesEditor({ noteId }: NotesEditorProps) {
         <div className="h-full">
           <Editor
             key={noteId}
-            editorSerializedState={(note.content || emptyEditorState) as SerializedEditorState}
+            editorSerializedState={note.content || emptyEditorState}
             onSerializedChange={handleChange}
           />
         </div>

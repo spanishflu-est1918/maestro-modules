@@ -31,9 +31,6 @@ export default class TasksModule extends MaestroModule {
       component: TasksEmbedded,
       section: 'body',
       order: 10,
-      collapsible: true,
-      label: 'Tasks',
-      icon: 'CheckSquare',
     });
 
     // Register quick add command

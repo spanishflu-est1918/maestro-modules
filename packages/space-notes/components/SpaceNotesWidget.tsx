@@ -18,6 +18,7 @@ import type { EditorState } from 'lexical';
 // import { useSpacesStore } from '@/stores/spaces.store';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk/types';
 import { cn } from '@/lib/utils';
+import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
 
 const theme = {
   ltr: 'text-left',
@@ -105,35 +106,37 @@ export function SpaceNotesWidget({ spaceId }: SpaceWidgetProps) {
   }, []);
 
   return (
-    <LexicalComposer initialConfig={editorConfig}>
-      {/* Outer container uses flex for layout */}
-      <div className="relative flex-1 flex flex-col min-h-0">
-        {/* Inner wrapper is NOT flex - fixes Chrome contenteditable focus bug */}
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          <RichTextPlugin
-            contentEditable={
-              <ContentEditable
-                data-space-notes={spaceId}
-                className={cn(
-                  'outline-none p-2 min-h-full',
-                  'text-sm text-foreground',
-                  'focus:outline-none'
-                )}
-              />
-            }
-            placeholder={
-              <div className="absolute top-2 left-2 text-sm text-muted-foreground pointer-events-none">
-                Write notes... (use # for headings, - for lists)
-              </div>
-            }
-            ErrorBoundary={LexicalErrorBoundary}
-          />
+    <CollapsibleWidget label="Notes" icon="FileText">
+      <LexicalComposer initialConfig={editorConfig}>
+        {/* Outer container uses flex for layout */}
+        <div className="relative flex-1 flex flex-col min-h-0">
+          {/* Inner wrapper is NOT flex - fixes Chrome contenteditable focus bug */}
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            <RichTextPlugin
+              contentEditable={
+                <ContentEditable
+                  data-space-notes={spaceId}
+                  className={cn(
+                    'outline-none p-2 min-h-full',
+                    'text-sm text-foreground',
+                    'focus:outline-none'
+                  )}
+                />
+              }
+              placeholder={
+                <div className="absolute top-2 left-2 text-sm text-muted-foreground pointer-events-none">
+                  Write notes... (use # for headings, - for lists)
+                </div>
+              }
+              ErrorBoundary={LexicalErrorBoundary}
+            />
+          </div>
+          <HistoryPlugin />
+          <ListPlugin />
+          <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+          <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
         </div>
-        <HistoryPlugin />
-        <ListPlugin />
-        <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
-        <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
-      </div>
-    </LexicalComposer>
+      </LexicalComposer>
+    </CollapsibleWidget>
   );
 }

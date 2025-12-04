@@ -25,11 +25,8 @@ export default class LinearModule extends MaestroModule {
     // Note: Widget handles connection state internally via LinearConnectionFlow
     this.registerSpaceWidget({
       id: 'linear-issues',
-      label: 'Linear',
-      icon: 'ListTodo',
       component: LinearWidget,
       section: 'body',
-      collapsible: true,
       order: 15,
     });
 
@@ -499,10 +496,10 @@ export default class LinearModule extends MaestroModule {
             type: 'text',
             text: JSON.stringify({
               connected: true,
-              workspace: connection!.workspaceName,
-              team: connection!.teamKey,
-              project: connection!.projectName,
-              lastSync: new Date(connection!.lastSyncAt).toISOString(),
+              workspace: connection?.workspaceName ?? '',
+              team: connection?.teamKey ?? '',
+              project: connection?.projectName ?? '',
+              lastSync: connection ? new Date(connection.lastSyncAt).toISOString() : '',
             }, null, 2),
           }],
         };

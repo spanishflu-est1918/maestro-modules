@@ -11,6 +11,7 @@ import { useAgentSessionsForSpace, formatTimeAgo } from '../hooks';
 import { getAgentLabel } from '../constants';
 import { windowsActions } from '@/stores/windows.store';
 import { useSpacesStore } from '@/stores/spaces.store';
+import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
 import type { AgentSession } from '../shared/types';
 import { cn } from '@/lib/utils';
 
@@ -36,24 +37,23 @@ export function AgentSpaceWidget({ spaceId }: AgentSpaceWidgetProps) {
     return null;
   }
 
+  // Don't show section if no sessions
   if (sessions.length === 0) {
-    return (
-      <div className="px-3 py-2 text-xs text-muted-foreground">
-        No agents detected
-      </div>
-    );
+    return null;
   }
 
   return (
-    <div className="space-y-1.5">
-      {sessions.map((session) => (
-        <AgentSessionRow
-          key={session.id}
-          session={session}
-          onClick={() => handleJumpToTerminal(session)}
-        />
-      ))}
-    </div>
+    <CollapsibleWidget label="Agents" icon="Bot">
+      <div className="space-y-1.5">
+        {sessions.map((session) => (
+          <AgentSessionRow
+            key={session.id}
+            session={session}
+            onClick={() => handleJumpToTerminal(session)}
+          />
+        ))}
+      </div>
+    </CollapsibleWidget>
   );
 }
 
