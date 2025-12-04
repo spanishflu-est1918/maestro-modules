@@ -26,8 +26,7 @@ interface UseWorkflowReturn {
 
 export function useWorkflow(spaceId: string): UseWorkflowReturn {
   const state = useOrchestratorStore();
-  // Cast to mutable - the snapshot is readonly but we return a copy for consumers
-  const steps = (state.workflows[spaceId]?.steps ?? []) as WorkflowStep[];
+  const steps = state.workflows[spaceId]?.steps ?? [];
 
   const addStep = useCallback((step: Omit<WorkflowStep, 'id'>): WorkflowStep => {
     return orchestratorActions.addStep(spaceId, step);
