@@ -18,6 +18,9 @@ import {
   FolderPlus,
   Trash2,
   Link,
+  Eye,
+  EyeOff,
+  Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -242,6 +245,8 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
 
   const displayName = currentItem?.name ?? node.name;
   const isPinned = node.type === 'note' ? (currentItem as (typeof snap.notes)[0])?.isPinned : false;
+  const isSurfaced = node.type === 'note' ? (currentItem as (typeof snap.notes)[0])?.isSurfaced : false;
+  const isDefault = node.type === 'note' ? (currentItem as (typeof snap.notes)[0])?.isDefault : false;
   const isExpanded =
     node.type === 'folder' ? (currentItem as (typeof snap.folders)[0])?.expanded : false;
 
@@ -282,6 +287,12 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
   const handlePin = () => {
     if (node.type === 'note') {
       notesActions.togglePin(node.id);
+    }
+  };
+
+  const handleSurface = () => {
+    if (node.type === 'note') {
+      notesActions.toggleSurface(node.id);
     }
   };
 
@@ -337,7 +348,10 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
 
         <span className="flex-1 truncate">{displayName}</span>
 
-        {isPinned && <Pin size={12} className="text-primary shrink-0" />}
+        {/* Indicators */}
+        {isDefault && <Star size={12} className="text-amber-500 shrink-0" title="Default note" />}
+        {isSurfaced && <Eye size={12} className="text-blue-500 shrink-0" title="Surfaced" />}
+        {isPinned && <Pin size={12} className="text-primary shrink-0" title="Pinned" />}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -352,7 +366,23 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
             <DropdownMenuItem onClick={handleRename}>Rename</DropdownMenuItem>
             {node.type === 'note' && (
               <>
-                <DropdownMenuItem onClick={handlePin}>{isPinned ? 'Unpin' : 'Pin'}</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleSurface}>
+                  {isSurfaced ? (
+                    <>
+                      <EyeOff size={14} className="mr-2" />
+                      Unsurface
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={14} className="mr-2" />
+                      Surface
+                    </>
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePin}>
+                  <Pin size={14} className="mr-2" />
+                  {isPinned ? 'Unpin' : 'Pin'}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void handleCopyLink()}>
                   <Link size={14} className="mr-2" />
                   Copy Obsidian URI
@@ -360,9 +390,13 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
               </>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+            <DropdownMenuItem
+              onClick={handleDelete}
+              className="text-destructive"
+              disabled={isDefault}
+            >
               <Trash2 size={14} className="mr-2" />
-              Delete
+              {isDefault ? 'Cannot delete default' : 'Delete'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -397,6 +431,8 @@ function NoteItem({ noteId }: { noteId: string }) {
     >
       <FileText size={14} className="text-muted-foreground" />
       <span className="flex-1 truncate">{note.name}</span>
+      {note.isDefault && <Star size={12} className="text-amber-500 shrink-0" title="Default note" />}
+      {note.isSurfaced && <Eye size={12} className="text-blue-500 shrink-0" title="Surfaced" />}
     </div>
   );
 }

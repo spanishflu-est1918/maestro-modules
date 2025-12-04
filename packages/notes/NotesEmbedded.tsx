@@ -1,142 +1,144 @@
 /**
  * Notes Embedded View
  *
- * Inline rich text editor for the SpaceCard. Uses Lexical for editing
- * and stores content in the Space's notesContent field.
+ * Stacked collapsible editors for surfaced notes in the SpaceCard.
+ * Shows all surfaced notes with collapsible sections and reordering support.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
-import type { InitialConfigType } from '@lexical/react/LexicalComposer';
-import { LexicalComposer } from '@lexical/react/LexicalComposer';
-import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import { ContentEditable } from '@lexical/react/LexicalContentEditable';
-import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
-import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
-import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
-import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
-import { HeadingNode, QuoteNode } from '@lexical/rich-text';
-import { ListNode, ListItemNode } from '@lexical/list';
-import { CodeNode } from '@lexical/code';
-import { LinkNode } from '@lexical/link';
-import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
-import { ListPlugin } from '@lexical/react/LexicalListPlugin';
-import { TRANSFORMERS } from '@lexical/markdown';
-import type { EditorState } from 'lexical';
-import { cn } from '@/lib/utils';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus, ExternalLink, StickyNote } from 'lucide-react';
+import type { SerializedEditorState } from 'lexical';
+import { Button } from '@/components/ui/button';
 import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
 import type { ModuleProps } from '@/lib/module-types';
+import { useNotesData, useNotesSettings } from './hooks';
+import { SurfacedNoteCard } from './components/SurfacedNoteCard';
 
 interface NotesEmbeddedProps extends ModuleProps {
-  initialContent?: string;
+  /** Callback to open the notes tab */
+  onOpenTab?: () => void;
 }
 
-const theme = {
-  ltr: 'text-left',
-  rtl: 'text-right',
-  paragraph: 'mb-1 text-sm leading-relaxed',
-  heading: {
-    h1: 'text-xl font-bold mb-2',
-    h2: 'text-lg font-semibold mb-2',
-    h3: 'text-base font-semibold mb-1',
-  },
-  quote: 'border-l-2 border-border pl-3 italic text-muted-foreground',
-  list: {
-    ul: 'list-disc list-inside ml-2',
-    ol: 'list-decimal list-inside ml-2',
-    listitem: 'mb-0.5',
-  },
-  text: {
-    bold: 'font-bold',
-    italic: 'italic',
-    underline: 'underline',
-    strikethrough: 'line-through',
-    code: 'bg-muted px-1 py-0.5 rounded text-xs font-mono',
-  },
-};
+export function NotesEmbedded({ spaceId, onOpenTab }: NotesEmbeddedProps) {
+  const {
+    surfacedNotes,
+    updateNote,
+    toggleSurface,
+    createSurfacedNote,
+    ensureDefaultNote,
+  } = useNotesData(spaceId);
 
-const nodes = [
-  HeadingNode,
-  QuoteNode,
-  ListNode,
-  ListItemNode,
-  CodeNode,
-  LinkNode,
-  HorizontalRuleNode,
-];
+  const { showEmbedded, isNoteExpanded, toggleNoteExpanded } = useNotesSettings(spaceId);
 
-export function NotesEmbedded({ spaceId }: NotesEmbeddedProps) {
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  // const { getSpace, updateSpace } = useMaestroSpaces();
+  // Track if we've ensured the default note
+  const [initialized, setInitialized] = useState(false);
 
-  // Note: notesContent doesn't exist on Space type yet - commenting out for now
-  const initialContent = undefined; // space?.notesContent;
+  // Ensure default note exists on first render
+  useEffect(() => {
+    if (!initialized) {
+      ensureDefaultNote();
+      setInitialized(true);
+    }
+  }, [initialized, ensureDefaultNote]);
 
-  const editorConfig: InitialConfigType = {
-    namespace: `space-notes-${spaceId}`,
-    theme,
-    nodes,
-    editorState: initialContent || undefined,
-    onError: (error: Error) => {
-      console.error('Lexical error:', error);
+  // Handle content change
+  const handleContentChange = useCallback(
+    (noteId: string, content: SerializedEditorState) => {
+      updateNote(noteId, content);
     },
-  };
-
-  // Debounced save
-  const handleChange = useCallback(
-    (editorState: EditorState) => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-      saveTimeoutRef.current = setTimeout(() => {
-        const json = JSON.stringify(editorState.toJSON());
-        // Note: notesContent doesn't exist on Space type yet - commenting out for now
-        // updateSpace(spaceId, { notesContent: json });
-        console.debug('[NotesEmbedded] Content updated (not saved):', json.slice(0, 100));
-      }, 500);
-    },
-    []
+    [updateNote]
   );
 
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-    };
-  }, []);
+  // Handle unsurface (remove from embedded view)
+  const handleUnsurface = useCallback(
+    (noteId: string) => {
+      toggleSurface(noteId);
+    },
+    [toggleSurface]
+  );
+
+  // Handle create new note
+  const handleCreateNote = useCallback(() => {
+    const name = `Note ${surfacedNotes.length + 1}`;
+    createSurfacedNote(name);
+  }, [surfacedNotes.length, createSurfacedNote]);
+
+  // Handle open in tab
+  const handleOpenTab = useCallback(() => {
+    if (onOpenTab) {
+      onOpenTab();
+    }
+  }, [onOpenTab]);
+
+  // Don't render if display mode doesn't include embedded
+  if (!showEmbedded) {
+    return null;
+  }
+
+  // Empty state - no surfaced notes
+  if (surfacedNotes.length === 0) {
+    return (
+      <CollapsibleWidget label="Notes" icon="FileText">
+        <div className="p-4 text-center">
+          <StickyNote size={32} className="mx-auto mb-2 text-muted-foreground opacity-50" />
+          <p className="text-sm text-muted-foreground mb-3">No notes surfaced</p>
+          <div className="flex justify-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleCreateNote}>
+              <Plus size={14} className="mr-1" />
+              Create Note
+            </Button>
+            {onOpenTab && (
+              <Button variant="ghost" size="sm" onClick={handleOpenTab}>
+                <ExternalLink size={14} className="mr-1" />
+                Open Notes
+              </Button>
+            )}
+          </div>
+        </div>
+      </CollapsibleWidget>
+    );
+  }
 
   return (
     <CollapsibleWidget label="Notes" icon="FileText">
-      <LexicalComposer initialConfig={editorConfig}>
-        <div className="relative flex-1 min-h-0">
-          <div className="relative min-h-0">
-            <RichTextPlugin
-              contentEditable={
-                <div className="relative">
-                  <ContentEditable
-                    className={cn(
-                      'flex-1 outline-none overflow-y-auto p-2',
-                      'text-sm text-foreground',
-                      'focus:outline-none'
-                    )}
-                  />
-                </div>
-              }
-              placeholder={
-                <div className="pointer-events-none absolute top-2 left-2 text-sm text-muted-foreground">
-                  Write notes... (use # for headings, - for lists)
-                </div>
-              }
-              ErrorBoundary={LexicalErrorBoundary}
-            />
-          </div>
-          <HistoryPlugin />
-          <ListPlugin />
-          <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
-          <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
+      <div className="flex flex-col gap-2">
+        {/* Surfaced Notes */}
+        {surfacedNotes.map((note) => (
+          <SurfacedNoteCard
+            key={note.id}
+            note={note}
+            isExpanded={isNoteExpanded(note.id)}
+            onToggleExpanded={() => toggleNoteExpanded(note.id)}
+            onContentChange={handleContentChange}
+            onUnsurface={handleUnsurface}
+          />
+        ))}
+
+        {/* Actions Bar */}
+        <div className="flex items-center justify-between pt-1 border-t border-border/50">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleCreateNote}
+            className="h-7 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Plus size={12} className="mr-1" />
+            Add Note
+          </Button>
+
+          {onOpenTab && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleOpenTab}
+              className="h-7 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <ExternalLink size={12} className="mr-1" />
+              Open Notes
+            </Button>
+          )}
         </div>
-      </LexicalComposer>
+      </div>
     </CollapsibleWidget>
   );
 }
