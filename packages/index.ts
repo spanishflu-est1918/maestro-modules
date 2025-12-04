@@ -31,6 +31,7 @@ import FavouritesModule from './favourites/FavouritesModule';
 import WorkspaceMcpModule from './workspace-mcp/WorkspaceMcpModule';
 import QuickCaptureModule from './quick-capture/QuickCaptureModule';
 import InboxModule from './inbox/InboxModule';
+import LinearModule from './linear/LinearModule';
 
 // MCP bridge cleanup function
 let mcpBridgeCleanup: (() => void) | null = null;
@@ -54,6 +55,7 @@ const MODULE_CLASSES: Record<string, ModuleConstructor> = {
   'whats-next': WhatsNextModule,
   tags: TagsModule,
   agents: AgentsModule,
+  linear: LinearModule,
 };
 
 // Core modules that are always loaded (not in settings UI)
