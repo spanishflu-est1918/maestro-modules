@@ -6,6 +6,12 @@ import {
   ContextMenuSubContent,
   ContextMenuItem,
 } from '@/components/ui/context-menu';
+import {
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 import { useSpacesStore } from '@/stores/spaces.store';
 import { INBOX_SPACE_ID } from '../constants';
 
@@ -16,13 +22,15 @@ interface MoveToMenuProps {
   onMove: (targetSpaceId: string) => void;
   /** Optional: Disable menu items that fail this check */
   canMoveTo?: (spaceId: string) => boolean;
+  /** Use DropdownMenu components instead of ContextMenu */
+  isDropdown?: boolean;
 }
 
 /**
- * Context menu submenu for moving items between spaces.
+ * Context/dropdown menu submenu for moving items between spaces.
  * Shows all non-archived spaces as targets, with inbox first.
  *
- * Usage:
+ * Usage with ContextMenu:
  * ```tsx
  * <ContextMenu>
  *   <ContextMenuTrigger>...</ContextMenuTrigger>
@@ -34,8 +42,22 @@ interface MoveToMenuProps {
  *   </ContextMenuContent>
  * </ContextMenu>
  * ```
+ *
+ * Usage with DropdownMenu:
+ * ```tsx
+ * <DropdownMenu>
+ *   <DropdownMenuTrigger>...</DropdownMenuTrigger>
+ *   <DropdownMenuContent>
+ *     <MoveToMenu
+ *       currentSpaceId={item.spaceId}
+ *       onMove={(toSpaceId) => transferItem(item.id, toSpaceId)}
+ *       isDropdown
+ *     />
+ *   </DropdownMenuContent>
+ * </DropdownMenu>
+ * ```
  */
-export function MoveToMenu({ currentSpaceId, onMove, canMoveTo }: MoveToMenuProps) {
+export function MoveToMenu({ currentSpaceId, onMove, canMoveTo, isDropdown }: MoveToMenuProps) {
   const { spaces } = useSpacesStore();
 
   // Get all non-archived spaces except the current one
@@ -55,32 +77,39 @@ export function MoveToMenu({ currentSpaceId, onMove, canMoveTo }: MoveToMenuProp
     return null;
   }
 
+  // Choose components based on menu type
+  const Sub = isDropdown ? DropdownMenuSub : ContextMenuSub;
+  const SubTrigger = isDropdown ? DropdownMenuSubTrigger : ContextMenuSubTrigger;
+  const SubContent = isDropdown ? DropdownMenuSubContent : ContextMenuSubContent;
+  const Item = isDropdown ? DropdownMenuItem : ContextMenuItem;
+
   return (
-    <ContextMenuSub>
-      <ContextMenuSubTrigger>
+    <Sub>
+      <SubTrigger data-testid="move-to-trigger">
         <ArrowRight className="w-4 h-4 mr-2" />
         Move to...
-      </ContextMenuSubTrigger>
-      <ContextMenuSubContent className="min-w-[160px]">
+      </SubTrigger>
+      <SubContent className="min-w-[160px]">
         {targetSpaces.map((space) => {
           const disabled = canMoveTo ? !canMoveTo(space.id) : false;
 
           return (
-            <ContextMenuItem
+            <Item
               key={space.id}
               onClick={() => !disabled && onMove(space.id)}
               disabled={disabled}
               className="flex items-center gap-2"
+              data-testid={`move-to-${space.name.toLowerCase().replace(/\s+/g, '-')}`}
             >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: space.color }}
               />
               <span className="truncate">{space.name}</span>
-            </ContextMenuItem>
+            </Item>
           );
         })}
-      </ContextMenuSubContent>
-    </ContextMenuSub>
+      </SubContent>
+    </Sub>
   );
 }

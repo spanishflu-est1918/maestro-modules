@@ -8,11 +8,10 @@ import { z } from 'zod';
 import { linearActions, linearSelectors, getLinearStore } from './store';
 import { LinearApiClient } from './api/client';
 import { initiateAuth, handleAuthCallback, refreshTokenIfNeeded, disconnectSpace } from './api/oauth';
+import { LinearWidget } from './components/LinearWidget';
 import type { LinearIssue } from './types';
 
 export default class LinearModule extends MaestroModule {
-  private authCallbackHandler?: (event: CustomEvent) => void;
-
   async onload() {
     console.debug('[LinearModule] Loading...');
 
@@ -23,17 +22,15 @@ export default class LinearModule extends MaestroModule {
     this.registerAuthCallback();
 
     // Register space widget (embedded issue list)
+    // Note: Widget handles connection state internally via LinearConnectionFlow
     this.registerSpaceWidget({
       id: 'linear-issues',
       label: 'Linear',
-      icon: 'ListTodo', // Will use Linear icon if available
-      component: () => import('./components/LinearWidget').then(m => m.LinearWidget),
+      icon: 'ListTodo',
+      component: LinearWidget,
       section: 'body',
       collapsible: true,
       order: 15,
-
-      // Only show if space has Linear connection
-      shouldRender: (spaceId: string) => linearSelectors.isConnected(spaceId),
     });
 
     // Register commands
@@ -87,11 +84,7 @@ export default class LinearModule extends MaestroModule {
   }
 
   onunload() {
-    // Clean up auth callback handler
-    if (this.authCallbackHandler) {
-      window.removeEventListener('linear-auth-callback', this.authCallbackHandler as EventListener);
-    }
-
+    // Deep link handlers are automatically cleaned up by MaestroModule
     console.debug('[LinearModule] Unloaded');
   }
 
@@ -123,22 +116,29 @@ export default class LinearModule extends MaestroModule {
    * Register deep link handler for OAuth callback
    */
   private registerAuthCallback() {
-    this.authCallbackHandler = async (event: CustomEvent) => {
-      const { code, state } = event.detail;
-      try {
-        const spaceId = await handleAuthCallback(code, state);
-        if (spaceId) {
-          this.app.notify.toast('Linear connected! Please select a project.', 'success');
-          // Open project selection flow
-          linearActions.openConnectionFlow(spaceId);
+    // Register deep link handler for linear-auth action type
+    // URL format: maestro://linear-auth/callback?code=...&state=...
+    this.registerDeepLinkHandler({
+      actionType: 'linear-auth',
+      handler: async (params) => {
+        const { code, state } = params;
+        if (!code || !state) {
+          console.warn('[LinearModule] Missing code or state in OAuth callback');
+          return;
         }
-      } catch (error) {
-        console.error('[LinearModule] Auth callback failed:', error);
-        this.app.notify.toast('Failed to connect Linear', 'error');
-      }
-    };
-
-    window.addEventListener('linear-auth-callback', this.authCallbackHandler as EventListener);
+        try {
+          const spaceId = await handleAuthCallback(code, state);
+          if (spaceId) {
+            this.app.notify.toast('Linear connected! Please select a project.', 'success');
+            // Open project selection flow
+            linearActions.openConnectionFlow(spaceId);
+          }
+        } catch (error) {
+          console.error('[LinearModule] Auth callback failed:', error);
+          this.app.notify.toast('Failed to connect Linear', 'error');
+        }
+      },
+    });
   }
 
   /**
@@ -303,19 +303,19 @@ export default class LinearModule extends MaestroModule {
           assignee: z.string().optional().describe('Filter by assignee name'),
         }).optional(),
       }),
-      handler: async (args) => {
+      handler: (args) => {
         const issues = linearSelectors.getIssues(args.spaceId);
 
         let filtered = issues;
         if (args.filter) {
           if (args.filter.status) {
-            filtered = filtered.filter(i => args.filter!.status!.includes(i.state.name));
+            filtered = filtered.filter(i => args.filter?.status?.includes(i.state.name));
           }
           if (args.filter.priority) {
-            filtered = filtered.filter(i => args.filter!.priority!.includes(i.priority));
+            filtered = filtered.filter(i => args.filter?.priority?.includes(i.priority));
           }
           if (args.filter.assignee) {
-            filtered = filtered.filter(i => i.assignee?.name === args.filter!.assignee);
+            filtered = filtered.filter(i => i.assignee?.name === args.filter?.assignee);
           }
         }
 
@@ -336,7 +336,7 @@ export default class LinearModule extends MaestroModule {
         spaceId: z.string().describe('The space ID'),
         issueId: z.string().describe('The issue ID or identifier (e.g., MAE-123)'),
       }),
-      handler: async (args) => {
+      handler: (args) => {
         const issues = linearSelectors.getIssues(args.spaceId);
         const issue = issues.find(i => i.id === args.issueId || i.identifier === args.issueId);
 
@@ -481,7 +481,7 @@ export default class LinearModule extends MaestroModule {
       inputSchema: z.object({
         spaceId: z.string().describe('The space ID'),
       }),
-      handler: async (args) => {
+      handler: (args) => {
         const connection = linearSelectors.getConnection(args.spaceId);
         const isConnected = linearSelectors.isConnected(args.spaceId);
 

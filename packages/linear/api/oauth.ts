@@ -100,7 +100,7 @@ async function exchangeCodeForTokens(code: string): Promise<LinearTokenResponse>
     throw new Error(`Token exchange failed: ${error}`);
   }
 
-  return await response.json();
+  return await response.json() as LinearTokenResponse;
 }
 
 /**
@@ -125,7 +125,7 @@ async function refreshAccessToken(refreshToken: string): Promise<LinearTokenResp
     throw new Error(`Token refresh failed: ${error}`);
   }
 
-  return await response.json();
+  return await response.json() as LinearTokenResponse;
 }
 
 /**

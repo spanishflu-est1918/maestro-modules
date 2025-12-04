@@ -6,9 +6,22 @@
  */
 
 import { useState, useCallback, useRef, useEffect, memo } from 'react';
-import { Check, Trash2, Star, GripVertical } from 'lucide-react';
+import { Check, Trash2, Star, GripVertical, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { MoveToMenu } from '@/modules/inbox/components/MoveToMenu';
 
 // Constants
 const INDENT_PX = 12;
@@ -22,6 +35,7 @@ export interface TaskRowProps {
   onUpdate: (taskId: string, content: string) => void;
   onArchive: (taskId: string) => void;
   onToggleFavourite: (taskId: string) => void;
+  onMoveToSpace?: (taskId: string, targetSpaceId: string) => void;
 }
 
 export const TaskRow = memo(function TaskRow({
@@ -33,6 +47,7 @@ export const TaskRow = memo(function TaskRow({
   onUpdate,
   onArchive,
   onToggleFavourite,
+  onMoveToSpace,
 }: TaskRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(task.content);
@@ -105,18 +120,27 @@ export const TaskRow = memo(function TaskRow({
     [task.id, onToggleFavourite]
   );
 
+  const handleMoveToSpace = useCallback(
+    (targetSpaceId: string) => {
+      onMoveToSpace?.(task.id, targetSpaceId);
+    },
+    [task.id, onMoveToSpace]
+  );
+
   return (
-    <div
-      data-testid="task-row"
-      data-task-id={task.id}
-      data-depth={task.depth}
-      className={cn(
-        'group/task flex items-center gap-1.5 pr-1 py-1.5 rounded-md',
-        'transition-colors duration-100',
-        isDragging ? 'opacity-30' : 'hover:bg-muted/40'
-      )}
-      style={{ paddingLeft: 4 + task.depth * INDENT_PX }}
-    >
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          data-testid="task-row"
+          data-task-id={task.id}
+          data-depth={task.depth}
+          className={cn(
+            'group/task flex items-center gap-1.5 pr-1 py-1.5 rounded-md',
+            'transition-colors duration-100',
+            isDragging ? 'opacity-30' : 'hover:bg-muted/40'
+          )}
+          style={{ paddingLeft: 4 + task.depth * INDENT_PX }}
+        >
       {/* Drag handle - always present, opacity changes */}
       <button
         ref={dragHandleRef}
@@ -193,6 +217,29 @@ export const TaskRow = memo(function TaskRow({
           <Star className={cn('w-3 h-3', task.isFavourited && 'fill-current')} />
         </button>
 
+        {/* More options dropdown - for move, etc. */}
+        {onMoveToSpace && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-testid="task-more-options"
+                className="flex-shrink-0 p-1 rounded transition-colors duration-100 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                title="More options"
+              >
+                <MoreHorizontal className="w-3 h-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <MoveToMenu currentSpaceId={task.spaceId} onMove={handleMoveToSpace} isDropdown />
+              <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+
         {/* Delete button */}
         <button
           type="button"
@@ -203,6 +250,17 @@ export const TaskRow = memo(function TaskRow({
           <Trash2 className="w-3 h-3" />
         </button>
       </div>
-    </div>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        {onMoveToSpace && (
+          <MoveToMenu currentSpaceId={task.spaceId} onMove={handleMoveToSpace} />
+        )}
+        <ContextMenuItem onClick={handleDelete} className="text-destructive">
+          <Trash2 className="w-4 h-4 mr-2" />
+          Delete
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 });

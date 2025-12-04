@@ -2,10 +2,12 @@
  * Linear Issue Detail - Expanded view with editable fields
  */
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ExternalLink, Calendar, Target, Tag, RotateCcw } from 'lucide-react';
 import { useLinearStore, linearSelectors } from '../store';
 import type { LinearIssue } from '../types';
+import type LinearModule from '../LinearModule';
+import { getModule } from '@/lib/maestro-sdk';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -14,7 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+
+function getLinearModule(): LinearModule | undefined {
+  return getModule<LinearModule>('linear');
+}
 
 interface LinearIssueDetailProps {
   issue: LinearIssue;
@@ -32,33 +37,26 @@ const PRIORITY_OPTIONS = [
 export function LinearIssueDetail({ issue, spaceId }: LinearIssueDetailProps) {
   const store = useLinearStore();
   const connection = store.connections[spaceId];
-  const teamStates = connection ? linearSelectors.getStates(connection.teamId) : [];
+  const teamId = connection?.teamId;
+  const teamStates = useMemo(() => teamId ? linearSelectors.getStates(teamId) : [], [teamId]);
 
-  const handleUpdateState = useCallback(async (stateId: string) => {
+  const handleUpdateState = useCallback((stateId: string) => {
     const state = teamStates.find(s => s.id === stateId);
     if (!state) return;
 
-    try {
-      await window.electronAPI?.invoke('linear:update-issue', spaceId, issue.id, {
-        state,
-      });
-    } catch (error) {
+    getLinearModule()?.updateIssue(spaceId, issue.id, { state }).catch((error: unknown) => {
       console.error('[LinearIssueDetail] Failed to update state:', error);
-    }
+    });
   }, [spaceId, issue.id, teamStates]);
 
-  const handleUpdatePriority = useCallback(async (priority: string) => {
-    try {
-      await window.electronAPI?.invoke('linear:update-issue', spaceId, issue.id, {
-        priority: parseInt(priority, 10),
-      });
-    } catch (error) {
+  const handleUpdatePriority = useCallback((priority: string) => {
+    getLinearModule()?.updateIssue(spaceId, issue.id, { priority: parseInt(priority, 10) }).catch((error: unknown) => {
       console.error('[LinearIssueDetail] Failed to update priority:', error);
-    }
+    });
   }, [spaceId, issue.id]);
 
   const handleOpenInLinear = useCallback(() => {
-    window.electron?.shell?.openExternal(issue.url);
+    void window.electron?.shell?.openExternal(issue.url);
   }, [issue.url]);
 
   return (

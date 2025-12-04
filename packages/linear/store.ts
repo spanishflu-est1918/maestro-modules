@@ -12,14 +12,6 @@ import type {
   LinearViewSettings,
 } from './types';
 
-// Initial state with default view settings
-const defaultViewSettings: LinearViewSettings = {
-  groupBy: 'status',
-  showCompleted: false,
-  myIssuesOnly: false,
-  filters: [],
-};
-
 const initialState: LinearModuleStore = {
   connections: {},
   issuesBySpace: {},

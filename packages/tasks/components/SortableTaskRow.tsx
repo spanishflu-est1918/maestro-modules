@@ -23,6 +23,7 @@ export interface SortableTaskRowProps {
   onUpdate: (taskId: string, content: string) => void;
   onArchive: (taskId: string) => void;
   onToggleFavourite: (taskId: string) => void;
+  onMoveToSpace?: (taskId: string, targetSpaceId: string) => void;
 }
 
 export const SortableTaskRow = memo(function SortableTaskRow({
@@ -33,6 +34,7 @@ export const SortableTaskRow = memo(function SortableTaskRow({
   onUpdate,
   onArchive,
   onToggleFavourite,
+  onMoveToSpace,
 }: SortableTaskRowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isOver } =
     useSortable({
@@ -76,6 +78,7 @@ export const SortableTaskRow = memo(function SortableTaskRow({
         onUpdate={onUpdate}
         onArchive={onArchive}
         onToggleFavourite={onToggleFavourite}
+        onMoveToSpace={onMoveToSpace}
       />
     </div>
   );

@@ -4,9 +4,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Loader2, ExternalLink } from 'lucide-react';
-import { useLinearStore, linearActions, linearSelectors } from '../store';
+import { useLinearStore, linearActions } from '../store';
 import { LinearApiClient } from '../api/client';
 import type { LinearWorkspace, LinearTeam, LinearProject } from '../types';
+import type LinearModule from '../LinearModule';
+import { getModule } from '@/lib/maestro-sdk';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -15,6 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+
+function getLinearModule(): LinearModule | undefined {
+  return getModule<LinearModule>('linear');
+}
 
 interface LinearConnectionFlowProps {
   spaceId: string;
@@ -39,11 +45,13 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
   // Check if we have a token but haven't selected a project yet
   const hasToken = connection && connection.accessToken && !connection.projectId;
 
+  // Load workspace data when flow opens
   useEffect(() => {
     if (hasToken || isFlowOpen) {
       setStep('select');
-      loadWorkspaceData();
+      void loadWorkspaceData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only trigger on open state changes
   }, [hasToken, isFlowOpen]);
 
   const loadWorkspaceData = useCallback(async () => {
@@ -76,6 +84,7 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
     } finally {
       setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadProjects defined below
   }, [connection]);
 
   const loadProjects = useCallback(async (teamId: string, client?: LinearApiClient) => {
@@ -111,7 +120,7 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
     if (step === 'init') {
       // Initiate OAuth
       try {
-        await window.electronAPI?.invoke('linear:connect', spaceId);
+        await getLinearModule()?.connectSpace(spaceId);
         setStep('auth');
       } catch (err) {
         console.error('[LinearConnectionFlow] Failed to initiate auth:', err);
@@ -147,12 +156,12 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
         });
 
         // Load workflow states
-        const client = new LinearApiClient(connection!.accessToken);
+        const client = new LinearApiClient(connection.accessToken);
         const states = await client.getTeamStates(team.id);
         linearActions.setStates(team.id, states);
 
         // Initial sync
-        await window.electronAPI?.invoke('linear:refresh', spaceId);
+        await getLinearModule()?.refreshIssues(spaceId);
 
         linearActions.closeConnectionFlow();
         setStep('init');
@@ -179,7 +188,7 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
           <div className="text-xs text-destructive">{error}</div>
         )}
 
-        <Button onClick={handleConnect} disabled={loading}>
+        <Button onClick={() => void handleConnect()} disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -237,7 +246,7 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
 
         <div className="space-y-2">
           <label className="text-xs font-medium text-muted-foreground">Team</label>
-          <Select value={selectedTeamId} onValueChange={handleTeamChange} disabled={loading || teams.length === 0}>
+          <Select value={selectedTeamId} onValueChange={(v) => void handleTeamChange(v)} disabled={loading || teams.length === 0}>
             <SelectTrigger>
               <SelectValue placeholder="Select a team" />
             </SelectTrigger>
@@ -280,7 +289,7 @@ export function LinearConnectionFlow({ spaceId }: LinearConnectionFlowProps) {
             Cancel
           </Button>
           <Button
-            onClick={handleConnect}
+            onClick={() => void handleConnect()}
             disabled={loading || !selectedTeamId || !selectedProjectId}
             className="flex-1"
           >

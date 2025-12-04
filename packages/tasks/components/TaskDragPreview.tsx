@@ -5,22 +5,25 @@
  * Shows nesting indicator when dragging right.
  */
 
-import { Check, GripVertical, CornerDownRight } from 'lucide-react';
+import { Check, GripVertical, CornerDownRight, CornerUpLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
 
 export interface TaskDragPreviewProps {
   task: TaskWithDepth;
   isNesting: boolean;
+  isUnnesting?: boolean;
 }
 
-export function TaskDragPreview({ task, isNesting }: TaskDragPreviewProps) {
+export function TaskDragPreview({ task, isNesting, isUnnesting }: TaskDragPreviewProps) {
   return (
     <div
       className={cn(
         'flex items-center gap-1.5 px-2 py-1.5 rounded-md',
         'bg-background shadow-lg border',
-        isNesting ? 'border-primary ring-2 ring-primary/20' : 'border-border'
+        isNesting ? 'border-primary ring-2 ring-primary/20' : '',
+        isUnnesting ? 'border-orange-500 ring-2 ring-orange-500/20' : '',
+        !isNesting && !isUnnesting ? 'border-border' : ''
       )}
     >
       <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
@@ -45,6 +48,12 @@ export function TaskDragPreview({ task, isNesting }: TaskDragPreviewProps) {
         <span className="ml-auto text-[10px] text-primary font-medium flex items-center gap-1">
           <CornerDownRight className="w-3 h-3" />
           Nesting
+        </span>
+      )}
+      {isUnnesting && (
+        <span className="ml-auto text-[10px] text-orange-500 font-medium flex items-center gap-1">
+          <CornerUpLeft className="w-3 h-3" />
+          Unnesting
         </span>
       )}
     </div>

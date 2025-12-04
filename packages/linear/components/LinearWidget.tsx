@@ -3,14 +3,19 @@
  */
 
 import { useState, useCallback } from 'react';
-import { RefreshCw, Settings, Plus, ExternalLink } from 'lucide-react';
-import { useLinearStore, linearActions, linearSelectors } from '../store';
+import { RefreshCw, Plus, ExternalLink } from 'lucide-react';
+import { useLinearStore, linearSelectors } from '../store';
 import { LinearIssueRow } from './LinearIssueRow';
-import { LinearConnectionFlow } from './LinearConnectionFlow';
 import type { LinearIssue } from '../types';
+import type LinearModule from '../LinearModule';
+import { getModule } from '@/lib/maestro-sdk';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+
+function getLinearModule(): LinearModule | undefined {
+  return getModule<LinearModule>('linear');
+}
 
 interface LinearWidgetProps {
   spaceId: string;
@@ -32,7 +37,7 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
   const groupedIssues = linearSelectors.getGroupedIssues(spaceId);
 
   const handleRefresh = useCallback(() => {
-    window.electronAPI?.invoke('linear:refresh', spaceId);
+    void getLinearModule()?.refreshIssues(spaceId);
   }, [spaceId]);
 
   const toggleGroup = useCallback((groupName: string) => {
@@ -47,27 +52,29 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
     });
   }, []);
 
-  const handleQuickCreate = useCallback(async () => {
+  const handleQuickCreate = useCallback(() => {
     if (!quickCreateTitle.trim()) return;
 
-    try {
-      await window.electronAPI?.invoke('linear:create-issue', spaceId, quickCreateTitle);
-      setQuickCreateTitle('');
-      setQuickCreateOpen(false);
-    } catch (error) {
-      console.error('[LinearWidget] Failed to create issue:', error);
-    }
+    getLinearModule()?.quickCreateIssue(spaceId, quickCreateTitle)
+      .then(() => {
+        setQuickCreateTitle('');
+        setQuickCreateOpen(false);
+      })
+      .catch((error: unknown) => {
+        console.error('[LinearWidget] Failed to create issue:', error);
+      });
   }, [spaceId, quickCreateTitle]);
 
   const handleOpenInLinear = useCallback(() => {
     if (!connection) return;
 
     const url = `https://linear.app/${connection.workspaceName}/project/${connection.projectSlug}`;
-    window.electron?.shell?.openExternal(url);
+    void window.electron?.shell?.openExternal(url);
   }, [connection]);
 
+  // Don't render anything if not connected - user must connect via launcher
   if (!connection) {
-    return <LinearConnectionFlow spaceId={spaceId} />;
+    return null;
   }
 
   if (error) {
@@ -96,7 +103,7 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
             onClick={handleRefresh}
             disabled={isSyncing}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             title="Refresh issues"
           >
             <RefreshCw className={cn('h-4 w-4', isSyncing && 'animate-spin')} />
@@ -105,7 +112,7 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
           <Button
             onClick={handleOpenInLinear}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             title="Open in Linear"
           >
             <ExternalLink className="h-4 w-4" />
@@ -114,7 +121,7 @@ export function LinearWidget({ spaceId }: LinearWidgetProps) {
           <Button
             onClick={() => setQuickCreateOpen(!quickCreateOpen)}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             title="Create issue"
           >
             <Plus className="h-4 w-4" />

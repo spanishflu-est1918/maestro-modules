@@ -27,10 +27,10 @@ export class LinearApiClient {
       body: JSON.stringify({ query, variables }),
     });
 
-    const data = await response.json();
+    const data = await response.json() as { data?: T; errors?: LinearApiError[] };
 
     if (data.errors) {
-      const error = data.errors[0] as LinearApiError;
+      const error = data.errors[0];
       throw new Error(error.message);
     }
 

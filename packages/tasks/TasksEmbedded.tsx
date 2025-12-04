@@ -32,6 +32,7 @@ import type { ModuleProps } from '@/lib/module-types';
 // Constants
 const MAX_DEPTH = 3;
 const NEST_THRESHOLD_PX = 40;
+const UNNEST_THRESHOLD_PX = -20;
 
 interface TasksEmbeddedProps extends ModuleProps {
   compact?: boolean;
@@ -41,6 +42,10 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
   const [newTaskContent, setNewTaskContent] = useState('');
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   const [nestingTarget, setNestingTarget] = useState<string | null>(null);
+  // Use ref for isUnnesting to avoid stale closure issues in callbacks
+  // Also keep a state for visual overlay rendering
+  const isUnnestingRef = useRef(false);
+  const [isUnnestingVisual, setIsUnnestingVisual] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -52,6 +57,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
     archiveTask,
     toggleFavourite,
     moveTask,
+    moveToSpace,
   } = useTasksData(spaceId);
 
   // Find active task for drag overlay
@@ -79,12 +85,34 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveId(event.active.id);
     setNestingTarget(null);
+    isUnnestingRef.current = false;
+    setIsUnnestingVisual(false);
   }, []);
 
-  // Use drag move to detect horizontal offset for nesting
+  // Use drag move to detect horizontal offset for nesting/unnesting
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
       const { active, delta, over } = event;
+
+      
+      const activeTask = taskMap.get(String(active.id));
+      if (!activeTask) {
+        setNestingTarget(null);
+        isUnnestingRef.current = false;
+        return;
+      }
+
+      // Check if dragging to the left (outdent/unnest)
+      if (delta.x < UNNEST_THRESHOLD_PX && activeTask.parentId) {
+        setNestingTarget(null);
+        isUnnestingRef.current = true;
+        setIsUnnestingVisual(true);
+        return;
+      }
+
+      // Reset unnesting if not dragging far enough left
+      isUnnestingRef.current = false;
+      setIsUnnestingVisual(false);
 
       if (!over || over.id === active.id) {
         setNestingTarget(null);
@@ -92,9 +120,8 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
       }
 
       const overTask = taskMap.get(String(over.id));
-      const activeTask = taskMap.get(String(active.id));
 
-      if (!overTask || !activeTask) {
+      if (!overTask) {
         setNestingTarget(null);
         return;
       }
@@ -138,20 +165,53 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
-      const { active, over } = event;
+      const { active, over, delta } = event;
+
+      const activeTask = taskMap.get(String(active.id));
+
+      // Calculate actual drag distance from rect positions
+      let actualDeltaX = delta.x;
+      const activeRect = active.rect.current.translated;
+      if (activeRect && active.rect.current.initial) {
+        actualDeltaX = activeRect.left - active.rect.current.initial.left;
+      }
+
+      // Handle unnesting - either via ref flag OR via delta detection at drop time
+      const shouldUnnest = (isUnnestingRef.current || actualDeltaX < UNNEST_THRESHOLD_PX) && activeTask?.parentId;
+
+      if (shouldUnnest && activeTask?.parentId) {
+        // Move task to grandparent (or root if parent is at root)
+        const parentTask = taskMap.get(activeTask.parentId);
+        const grandparentId = parentTask?.parentId; // undefined for root level
+
+        // Find position after parent in grandparent's children
+        const grandparentChildren = tasksWithDepth.filter((t) => t.parentId === grandparentId);
+        const parentIndex = grandparentChildren.findIndex((t) => t.id === activeTask.parentId);
+        const newPosition = parentIndex + 1;
+
+        moveTask(String(active.id), newPosition, grandparentId);
+
+        setActiveId(null);
+        setNestingTarget(null);
+        isUnnestingRef.current = false;
+        setIsUnnestingVisual(false);
+        return;
+      }
 
       if (!over || active.id === over.id) {
         setActiveId(null);
         setNestingTarget(null);
+        isUnnestingRef.current = false;
+        setIsUnnestingVisual(false);
         return;
       }
 
-      const activeTask = taskMap.get(String(active.id));
       const overTask = taskMap.get(String(over.id));
 
       if (!activeTask || !overTask) {
         setActiveId(null);
         setNestingTarget(null);
+        isUnnestingRef.current = false;
         return;
       }
 
@@ -176,6 +236,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
 
       setActiveId(null);
       setNestingTarget(null);
+      isUnnestingRef.current = false;
     },
     [taskMap, tasksWithDepth, nestingTarget, moveTask]
   );
@@ -183,6 +244,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
   const handleDragCancel = useCallback(() => {
     setActiveId(null);
     setNestingTarget(null);
+    isUnnestingRef.current = false;
   }, []);
 
   const handleAddTask = useCallback(
@@ -262,6 +324,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
                     onUpdate={updateTaskContent}
                     onArchive={archiveTask}
                     onToggleFavourite={toggleFavourite}
+                    onMoveToSpace={moveToSpace}
                   />
                 ))}
               </div>
@@ -269,7 +332,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
 
             {/* Drag overlay */}
             <DragOverlay dropAnimation={null}>
-              {activeTask ? <TaskDragPreview task={activeTask} isNesting={!!nestingTarget} /> : null}
+              {activeTask ? <TaskDragPreview task={activeTask} isNesting={!!nestingTarget} isUnnesting={isUnnestingVisual} /> : null}
             </DragOverlay>
           </DndContext>
         ) : (
