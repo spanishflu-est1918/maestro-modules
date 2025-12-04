@@ -107,6 +107,9 @@ export const TaskRow = memo(function TaskRow({
 
   return (
     <div
+      data-testid="task-row"
+      data-task-id={task.id}
+      data-depth={task.depth}
       className={cn(
         'group/task flex items-center gap-1.5 pr-2 py-1.5 rounded-md',
         'transition-colors duration-100',
@@ -118,6 +121,7 @@ export const TaskRow = memo(function TaskRow({
       <button
         ref={dragHandleRef}
         {...dragHandleProps}
+        data-testid="drag-handle"
         type="button"
         className={cn(
           'flex-shrink-0 w-5 h-5 flex items-center justify-center rounded cursor-grab active:cursor-grabbing',
