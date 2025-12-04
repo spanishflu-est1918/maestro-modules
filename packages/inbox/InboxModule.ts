@@ -112,7 +112,7 @@ export default class InboxModule extends MaestroModule {
       description: 'Get all items currently in the inbox space, grouped by content type',
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
-      handler: async () => {
+      handler: () => {
         const handlers = contributionRegistry.getAllTransferHandlers();
         const contents: Record<string, unknown[]> = {};
         let totalCount = 0;
@@ -144,7 +144,7 @@ export default class InboxModule extends MaestroModule {
       description: 'Get the total count of items in the inbox',
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
-      handler: async () => {
+      handler: () => {
         const handlers = contributionRegistry.getAllTransferHandlers();
         const counts: Record<string, number> = {};
         let total = 0;
@@ -172,7 +172,7 @@ export default class InboxModule extends MaestroModule {
       description: 'List all registered transfer handlers (content types that support transfers)',
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
-      handler: async () => {
+      handler: () => {
         const handlers = contributionRegistry.getAllTransferHandlers();
         const list = handlers.map(h => ({
           contentType: h.contentType,
@@ -198,7 +198,7 @@ export default class InboxModule extends MaestroModule {
         spaceId: z.string().describe('ID of the space to list contents from'),
       }),
       annotations: { readOnlyHint: true },
-      handler: async ({ spaceId }) => {
+      handler: ({ spaceId }) => {
         const store = getSpacesStore();
         const space = store.spaces[spaceId];
 

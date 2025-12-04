@@ -6,8 +6,14 @@ import { useState, useCallback } from 'react';
 import { ExternalLink, ChevronDown, ChevronRight } from 'lucide-react';
 import { useLinearStore, linearActions } from '../store';
 import type { LinearIssue } from '../types';
+import type LinearModule from '../LinearModule';
+import { getModule } from '@/lib/maestro-sdk';
 import { cn } from '@/lib/utils';
 import { LinearIssueDetail } from './LinearIssueDetail';
+
+function getLinearModule(): LinearModule | undefined {
+  return getModule<LinearModule>('linear');
+}
 
 interface LinearIssueRowProps {
   issue: LinearIssue;
@@ -43,24 +49,23 @@ export function LinearIssueRow({ issue, spaceId }: LinearIssueRowProps) {
 
   const handleOpenInLinear = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    window.electron?.shell?.openExternal(issue.url);
+    void window.electron?.shell?.openExternal(issue.url);
   }, [issue.url]);
 
-  const handleTitleEdit = useCallback(async () => {
+  const handleTitleEdit = useCallback(() => {
     if (editedTitle === issue.title) {
       setIsEditing(false);
       return;
     }
 
-    try {
-      await window.electronAPI?.invoke('linear:update-issue', spaceId, issue.id, {
-        title: editedTitle,
+    getLinearModule()?.updateIssue(spaceId, issue.id, { title: editedTitle })
+      .then(() => {
+        setIsEditing(false);
+      })
+      .catch((error: unknown) => {
+        console.error('[LinearIssueRow] Failed to update title:', error);
+        setEditedTitle(issue.title);
       });
-      setIsEditing(false);
-    } catch (error) {
-      console.error('[LinearIssueRow] Failed to update title:', error);
-      setEditedTitle(issue.title);
-    }
   }, [spaceId, issue.id, issue.title, editedTitle]);
 
   const priorityIcon = PRIORITY_ICONS[issue.priority] || PRIORITY_ICONS[0];

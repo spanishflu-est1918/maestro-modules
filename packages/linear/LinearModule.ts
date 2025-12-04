@@ -303,19 +303,19 @@ export default class LinearModule extends MaestroModule {
           assignee: z.string().optional().describe('Filter by assignee name'),
         }).optional(),
       }),
-      handler: async (args) => {
+      handler: (args) => {
         const issues = linearSelectors.getIssues(args.spaceId);
 
         let filtered = issues;
         if (args.filter) {
           if (args.filter.status) {
-            filtered = filtered.filter(i => args.filter!.status!.includes(i.state.name));
+            filtered = filtered.filter(i => args.filter?.status?.includes(i.state.name));
           }
           if (args.filter.priority) {
-            filtered = filtered.filter(i => args.filter!.priority!.includes(i.priority));
+            filtered = filtered.filter(i => args.filter?.priority?.includes(i.priority));
           }
           if (args.filter.assignee) {
-            filtered = filtered.filter(i => i.assignee?.name === args.filter!.assignee);
+            filtered = filtered.filter(i => i.assignee?.name === args.filter?.assignee);
           }
         }
 
@@ -336,7 +336,7 @@ export default class LinearModule extends MaestroModule {
         spaceId: z.string().describe('The space ID'),
         issueId: z.string().describe('The issue ID or identifier (e.g., MAE-123)'),
       }),
-      handler: async (args) => {
+      handler: (args) => {
         const issues = linearSelectors.getIssues(args.spaceId);
         const issue = issues.find(i => i.id === args.issueId || i.identifier === args.issueId);
 
@@ -481,7 +481,7 @@ export default class LinearModule extends MaestroModule {
       inputSchema: z.object({
         spaceId: z.string().describe('The space ID'),
       }),
-      handler: async (args) => {
+      handler: (args) => {
         const connection = linearSelectors.getConnection(args.spaceId);
         const isConnected = linearSelectors.isConnected(args.spaceId);
 
