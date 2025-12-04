@@ -6,7 +6,7 @@
  */
 
 import { useState, useCallback, useRef, useEffect, memo } from 'react';
-import { Check, Trash2, Star, GripVertical } from 'lucide-react';
+import { Check, Trash2, Star, GripVertical, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
 import {
@@ -15,6 +15,12 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { MoveToMenu } from '@/modules/inbox/components/MoveToMenu';
 
 // Constants
@@ -210,6 +216,29 @@ export const TaskRow = memo(function TaskRow({
         >
           <Star className={cn('w-3 h-3', task.isFavourited && 'fill-current')} />
         </button>
+
+        {/* More options dropdown - for move, etc. */}
+        {onMoveToSpace && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-testid="task-more-options"
+                className="flex-shrink-0 p-1 rounded transition-colors duration-100 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                title="More options"
+              >
+                <MoreHorizontal className="w-3 h-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <MoveToMenu currentSpaceId={task.spaceId} onMove={handleMoveToSpace} isDropdown />
+              <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
         {/* Delete button */}
         <button
