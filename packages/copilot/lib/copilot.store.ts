@@ -1,7 +1,6 @@
-import { useSnapshot } from 'valtio';
 import { copilotDB, type Conversation } from './copilot-db';
 import type { UIMessage } from 'ai';
-import { persistWithHistory, type PersistWithHistoryResult } from '@/lib/persist-with-history';
+import { persistWithHistory } from '@/lib/persist-with-history';
 
 export type CopilotProvider = 'claude-code' | 'openrouter';
 
@@ -23,29 +22,30 @@ interface CopilotState {
 const secureStoreAvailable =
   typeof window !== 'undefined' && typeof window.secureStore?.getOpenRouterKey === 'function';
 
-// Store will be initialized by the module
-let copilotStorage: PersistWithHistoryResult<CopilotState> | null = null;
+// Top-level await - store is ready before app renders
+const {
+  history: copilotHistory,
+  useStore: useCopilotStoreInternal,
+  persist: persistCopilot,
+} = await persistWithHistory<CopilotState>(
+  {
+    activeConversationId: null,
+    conversations: [],
+    isConfigured: false,
+    provider: 'claude-code',
+    model: 'sonnet',
+    openRouterKey: null,
+    openRouterModel: 'anthropic/claude-3.5-sonnet',
+  },
+  'maestro-copilot',
+  {
+    // Don't persist these - they're managed separately
+    omit: ['openRouterKey', 'conversations', 'activeConversationId'],
+  }
+);
 
-// Initialize store
+// Hydrate data from external sources (called by module onload)
 export async function initCopilotStore(): Promise<void> {
-  // Create the store with persistWithHistory
-  copilotStorage = await persistWithHistory<CopilotState>(
-    {
-      activeConversationId: null,
-      conversations: [],
-      isConfigured: false,
-      provider: 'claude-code',
-      model: 'sonnet',
-      openRouterKey: null,
-      openRouterModel: 'anthropic/claude-3.5-sonnet',
-    },
-    'maestro-copilot',
-    {
-      // Don't persist these - they're managed separately
-      omit: ['openRouterKey', 'conversations', 'activeConversationId'],
-    }
-  );
-
   // Hydrate OpenRouter key from keychain
   await hydrateOpenRouterKey();
 
@@ -55,20 +55,17 @@ export async function initCopilotStore(): Promise<void> {
 
 // Getter for store
 export function getCopilotStore() {
-  if (!copilotStorage) {
-    throw new Error('[Copilot] Store not initialized. Call initCopilotStore first.');
-  }
-  return copilotStorage.history.value;
+  return copilotHistory.value;
 }
 
 // Hydrate OpenRouter key from keychain
 async function hydrateOpenRouterKey() {
-  if (!secureStoreAvailable || !copilotStorage) return;
+  if (!secureStoreAvailable) return;
 
   try {
     const key = await window.secureStore.getOpenRouterKey();
     if (key) {
-      copilotStorage.history.value.openRouterKey = key;
+      copilotHistory.value.openRouterKey = key;
       console.debug('[Copilot] Loaded OpenRouter key from keychain');
     }
   } catch (err) {
@@ -79,18 +76,18 @@ async function hydrateOpenRouterKey() {
 export const copilotActions = {
 
   setProvider(provider: CopilotProvider) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    copilotStorage.history.value.provider = provider;
+    // Store is always initialized via top-level await
+    copilotHistory.value.provider = provider;
   },
 
   setModel(model: 'opus' | 'sonnet' | 'haiku') {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    copilotStorage.history.value.model = model;
+    // Store is always initialized via top-level await
+    copilotHistory.value.model = model;
   },
 
   async setOpenRouterKey(key: string) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    copilotStorage.history.value.openRouterKey = key;
+    // Store is always initialized via top-level await
+    copilotHistory.value.openRouterKey = key;
     // Persist to keychain
     if (secureStoreAvailable) {
       try {
@@ -106,12 +103,12 @@ export const copilotActions = {
   },
 
   setOpenRouterModel(model: string) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    copilotStorage.history.value.openRouterModel = model;
+    // Store is always initialized via top-level await
+    copilotHistory.value.openRouterModel = model;
   },
 
   async completeSetup(provider: CopilotProvider, options?: { openRouterKey?: string; openRouterModel?: string }) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    // Store is always initialized via top-level await
     console.debug('[Copilot] completeSetup called:', {
       provider,
       hasOptions: Boolean(options),
@@ -120,12 +117,12 @@ export const copilotActions = {
       model: options?.openRouterModel
     });
 
-    copilotStorage.history.value.provider = provider;
+    copilotHistory.value.provider = provider;
 
     if (provider === 'openrouter') {
       console.debug('[Copilot] Provider is openrouter, checking for key...');
       if (options?.openRouterKey) {
-        copilotStorage.history.value.openRouterKey = options.openRouterKey;
+        copilotHistory.value.openRouterKey = options.openRouterKey;
         console.debug('[Copilot] Saving OpenRouter key...');
         await copilotActions.setOpenRouterKey(options.openRouterKey);
         console.debug('[Copilot] Key save completed');
@@ -133,24 +130,24 @@ export const copilotActions = {
         console.warn('[Copilot] No OpenRouter key provided in options!');
       }
       if (options?.openRouterModel) {
-        copilotStorage.history.value.openRouterModel = options.openRouterModel;
+        copilotHistory.value.openRouterModel = options.openRouterModel;
         console.debug('[Copilot] Saved OpenRouter model:', options.openRouterModel);
       }
     }
 
-    copilotStorage.history.value.isConfigured = true;
-    console.debug('[Copilot] Setup complete! isConfigured:', copilotStorage.history.value.isConfigured);
+    copilotHistory.value.isConfigured = true;
+    console.debug('[Copilot] Setup complete! isConfigured:', copilotHistory.value.isConfigured);
 
     // Force immediate save instead of waiting for debounced save
-    await copilotStorage.persist();
+    await persistCopilot();
   },
 
   resetSetup() {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    copilotStorage.history.value.isConfigured = false;
-    copilotStorage.history.value.provider = 'claude-code';
-    copilotStorage.history.value.openRouterKey = null;
-    copilotStorage.history.value.openRouterModel = 'anthropic/claude-3.5-sonnet';
+    // Store is always initialized via top-level await
+    copilotHistory.value.isConfigured = false;
+    copilotHistory.value.provider = 'claude-code';
+    copilotHistory.value.openRouterKey = null;
+    copilotHistory.value.openRouterModel = 'anthropic/claude-3.5-sonnet';
     // Clear keychain
     if (secureStoreAvailable) {
       void window.secureStore.deleteOpenRouterKey().catch(console.error);
@@ -158,51 +155,46 @@ export const copilotActions = {
   },
 
   async createNewConversation() {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    // Store is always initialized via top-level await
     const id = crypto.randomUUID();
     const conversation = await copilotDB.createConversation(id);
-    copilotStorage.history.value.conversations.unshift(conversation);
-    copilotStorage.history.value.activeConversationId = id;
-    await copilotStorage.persist();
+    copilotHistory.value.conversations.unshift(conversation);
+    copilotHistory.value.activeConversationId = id;
+    await persistCopilot();
     return id;
   },
 
   async loadConversations() {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    // Store is always initialized via top-level await
     const conversations = await copilotDB.listConversations();
     // Sort by updated desc
-    copilotStorage.history.value.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
-    await copilotStorage.persist();
+    copilotHistory.value.conversations = conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+    await persistCopilot();
   },
 
   async deleteConversation(id: string) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
+    // Store is always initialized via top-level await
     await copilotDB.deleteConversation(id);
-    copilotStorage.history.value.conversations = copilotStorage.history.value.conversations.filter((c) => c.id !== id);
-    if (copilotStorage.history.value.activeConversationId === id) {
-      copilotStorage.history.value.activeConversationId = null;
+    copilotHistory.value.conversations = copilotHistory.value.conversations.filter((c) => c.id !== id);
+    if (copilotHistory.value.activeConversationId === id) {
+      copilotHistory.value.activeConversationId = null;
     }
-    await copilotStorage.persist();
+    await persistCopilot();
   },
 
   setActiveConversation(id: string) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    copilotStorage.history.value.activeConversationId = id;
-    void copilotStorage.persist();
+    // Store is always initialized via top-level await
+    copilotHistory.value.activeConversationId = id;
+    void persistCopilot();
   },
 
   async saveMessage(message: UIMessage) {
-    if (!copilotStorage) throw new Error('[Copilot] Store not initialized');
-    if (!copilotStorage.history.value.activeConversationId) return;
-    void copilotDB.saveMessage(copilotStorage.history.value.activeConversationId, message);
+    // Store is always initialized via top-level await
+    if (!copilotHistory.value.activeConversationId) return;
+    void copilotDB.saveMessage(copilotHistory.value.activeConversationId, message);
     // Refresh conversations list to update timestamps/titles
     await this.loadConversations();
   },
 };
 
-export function useCopilotStore() {
-  if (!copilotStorage) {
-    throw new Error('[Copilot] Store not initialized. Call initCopilotStore first.');
-  }
-  return useSnapshot(copilotStorage.history).value;
-}
+export const useCopilotStore = useCopilotStoreInternal;

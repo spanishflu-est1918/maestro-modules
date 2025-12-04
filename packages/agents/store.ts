@@ -2,12 +2,10 @@
  * Agents Module Store
  *
  * Store for tracking AI agent sessions in the renderer.
- * This is the module-local version of the agent monitor store.
+ * Uses top-level await so store is ready before app renders.
  */
 
-import { useSnapshot } from 'valtio';
-import { proxy } from 'valtio';
-import { persistWithHistory, type PersistWithHistoryResult } from '@/lib/persist-with-history';
+import { persistWithHistory } from '@/lib/persist-with-history';
 import type { AgentSession } from './shared/types';
 
 // ─────────────────────────────────────────────────────────────────
@@ -22,60 +20,35 @@ interface AgentStoreState {
   error: string | null;
 }
 
-// Fallback empty store for before initialization
-const fallbackStore = proxy<AgentStoreState>({
-  sessions: {},
-  connectedRepos: {},
-  isLoading: false,
-  isInitialized: false,
-  error: null,
-});
-
-// Store will be initialized by the module
-let agentStorage: PersistWithHistoryResult<AgentStoreState> | null = null;
-
-// Initialize store
-export async function initAgentStore(): Promise<void> {
-  agentStorage = await persistWithHistory<AgentStoreState>(
-    {
-      sessions: {},
-      connectedRepos: {},
-      isLoading: false,
-      isInitialized: false,
-      error: null,
-    },
-    'maestro-agents',
-    {
-      // Don't persist runtime state
-      omit: ['isLoading', 'isInitialized', 'error'],
-    }
-  );
-}
+// Top-level await - store is ready before app renders
+const {
+  history: agentHistory,
+  useStore: useAgentStoreInternal,
+} = await persistWithHistory<AgentStoreState>(
+  {
+    sessions: {},
+    connectedRepos: {},
+    isLoading: false,
+    isInitialized: false,
+    error: null,
+  },
+  'maestro-agents',
+  {
+    // Don't persist runtime state
+    omit: ['isLoading', 'isInitialized', 'error'],
+  }
+);
 
 // Getter for store
 function getAgentStore(): AgentStoreState {
-  if (!agentStorage) {
-    // Return safe default state before module initializes
-    return fallbackStore;
-  }
-  // Access .value on the history proxy to get the actual state
-  return agentStorage.history.value;
+  return agentHistory.value;
 }
 
 // ─────────────────────────────────────────────────────────────────
 // HOOKS
 // ─────────────────────────────────────────────────────────────────
 
-export function useAgentStore() {
-  // Always call useSnapshot unconditionally - hooks must be called in same order every render
-  // Use fallbackStore if agentStorage not initialized yet
-  const storeToUse = agentStorage?.history || fallbackStore;
-  const snapshot = useSnapshot(storeToUse);
-  
-  // If using history proxy, extract .value from snapshot, otherwise use snapshot directly
-  // Type assertion needed because snapshot type includes readonly modifiers
-  return agentStorage ? (snapshot as { value: AgentStoreState }).value : (snapshot as AgentStoreState);
-}
+export const useAgentStore = useAgentStoreInternal;
 
 // ─────────────────────────────────────────────────────────────────
 // DERIVED STATE

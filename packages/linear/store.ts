@@ -3,7 +3,6 @@
  * Uses top-level await to ensure store is ready before app renders
  */
 
-import { useSnapshot } from 'valtio';
 import { persistWithHistory } from '@/lib/persist-with-history';
 import type {
   LinearConnection,
@@ -34,7 +33,10 @@ const initialState: LinearModuleStore = {
 };
 
 // Top-level await - store is ready before app renders
-const { history: linearHistory } = await persistWithHistory<LinearModuleStore>(
+const {
+  history: linearHistory,
+  useStore: useLinearStoreInternal,
+} = await persistWithHistory<LinearModuleStore>(
   initialState,
   'maestro-linear',
   {
@@ -46,10 +48,7 @@ const { history: linearHistory } = await persistWithHistory<LinearModuleStore>(
 
 export const getLinearStore = () => linearHistory.value;
 
-export function useLinearStore() {
-  const { value } = useSnapshot(linearHistory);
-  return value;
-}
+export const useLinearStore = useLinearStoreInternal;
 
 // Actions for mutating the store
 export const linearActions = {

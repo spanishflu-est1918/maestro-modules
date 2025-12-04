@@ -14,7 +14,7 @@ import { LaunchAgentAction } from './components/LaunchAgentAction';
 import { AgentSpaceWidget } from './widgets/AgentSpaceWidget';
 import { AgentStatusRow } from './components/AgentStatusRow';
 import { getAgentLabel, getLaunchableAgents } from './constants';
-import { agentStoreActions, initAgentStore } from './store';
+import { agentStoreActions } from './store';
 import type { AgentType } from './shared/types';
 
 export default class AgentsModule extends MaestroModule {
@@ -23,8 +23,7 @@ export default class AgentsModule extends MaestroModule {
   async onload() {
     console.debug('[AgentsModule] Loading...');
 
-    // Initialize the agent store
-    await initAgentStore();
+    // Store is initialized via top-level await in store.ts
 
     // Register the agent tab (terminal + conversation view)
     this.registerTab({

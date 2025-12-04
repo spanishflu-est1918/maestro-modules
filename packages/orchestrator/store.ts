@@ -5,7 +5,6 @@
  * Uses persistWithHistory for IndexedDB persistence with undo/redo support.
  */
 
-import { useSnapshot } from 'valtio';
 import { persistWithHistory } from '@/lib/persist-with-history';
 import type { WorkflowStep } from '@/types';
 
@@ -25,7 +24,10 @@ interface OrchestratorState {
 }
 
 // Create proxy with history (undo/redo) and IndexedDB persistence
-const { history: orchestratorHistory } = await persistWithHistory<OrchestratorState>(
+const {
+  history: orchestratorHistory,
+  useStore: useOrchestratorStoreInternal,
+} = await persistWithHistory<OrchestratorState>(
   {
     workflows: {},
   },
@@ -43,10 +45,7 @@ export const getOrchestratorStore = () => orchestratorHistory.value;
 /**
  * Hook to get reactive orchestrator state
  */
-export function useOrchestratorStore() {
-  const { value } = useSnapshot(orchestratorHistory);
-  return value;
-}
+export const useOrchestratorStore = useOrchestratorStoreInternal;
 
 // Convenience export for the raw store
 export const orchestratorStore = orchestratorHistory.value;

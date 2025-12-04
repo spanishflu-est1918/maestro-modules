@@ -43,10 +43,10 @@ export default class CopilotModule extends MaestroModule {
     });
 
     // Register new conversation command (only available when sidebar is open)
+    // No global shortcut - use Cmd+K to find it, or it's accessible from the Copilot panel
     this.addCommand({
       id: 'new-copilot-conversation',
       name: 'New Copilot Conversation',
-      shortcut: 'Cmd+Shift+C',
       checkCallback: (checking: boolean) => {
         if (checking) return contributionRegistry.state.sidebarOpen;
         return contributionRegistry.state.sidebarOpen;

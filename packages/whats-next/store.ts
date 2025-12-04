@@ -5,7 +5,6 @@
  * Uses persistWithHistory for IndexedDB persistence.
  */
 
-import { useSnapshot } from 'valtio';
 import { persistWithHistory } from '@/lib/persist-with-history';
 
 /**
@@ -17,7 +16,10 @@ interface WhatsNextState {
 }
 
 // Create proxy with history and IndexedDB persistence
-const { history: whatsNextHistory } = await persistWithHistory<WhatsNextState>(
+const {
+  history: whatsNextHistory,
+  useStore: useWhatsNextStoreInternal,
+} = await persistWithHistory<WhatsNextState>(
   {
     next: {},
   },
@@ -35,10 +37,7 @@ export const getWhatsNextStore = () => whatsNextHistory.value;
 /**
  * Hook to get reactive what's next state
  */
-export function useWhatsNextStore() {
-  const { value } = useSnapshot(whatsNextHistory);
-  return value;
-}
+export const useWhatsNextStore = useWhatsNextStoreInternal;
 
 // Convenience export
 export const whatsNextStore = whatsNextHistory.value;
