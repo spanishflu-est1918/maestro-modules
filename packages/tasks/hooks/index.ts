@@ -1,10 +1,18 @@
 /**
  * Tasks Module Hooks
+ *
+ * Unified hooks for both embedded and tab views.
  */
 
-export { useTasksData, useTasksComputed } from './useTasksData';
-export type { TasksDataResult } from './useTasksData';
+// Unified hooks
+export {
+  useEmbeddedTasks,
+  useKanbanTasks,
+  useTaskDetail,
+} from './useTasks';
 
-export { useKanbanData } from './useKanbanData';
-export type { KanbanDataResult } from './useKanbanData';
-
+export type {
+  UseEmbeddedTasksResult,
+  UseKanbanTasksResult,
+  UseTaskDetailResult,
+} from './useTasks';

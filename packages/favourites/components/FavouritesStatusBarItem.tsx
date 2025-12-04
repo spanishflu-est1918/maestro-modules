@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
 import { Star } from 'lucide-react';
-import { useWorkspaceTasksStore } from '@/stores/workspace-tasks.store';
+import { useTasksStore, tasksSelectors } from '@/modules/tasks';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export function FavouritesStatusBarItem() {
-  const { tasks } = useWorkspaceTasksStore();
+  const store = useTasksStore();
 
   const favouritedCount = useMemo(
-    () => tasks.filter((t) => t.isFavourited && !t.archivedAt).length,
-    [tasks]
+    () => tasksSelectors.getFavouritedCount(),
+    [store.tasks]
   );
 
   const handleClick = () => {

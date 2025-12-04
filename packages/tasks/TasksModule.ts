@@ -1,18 +1,21 @@
 /**
- * Tasks Module (v2)
+ * Tasks Module (v2 - Unified)
  *
- * Provides task management with:
- * - Tab: Full Kanban board with columns
- * - SpaceWidget: Simple task list in SpaceCard
- * - Command: Quick add task
+ * One unified task system with two views:
+ * - Embedded: Surfaced tasks in Space cards (quick glance, fast capture)
+ * - Tab: Full Kanban board (deep work, organization)
  */
 
 import { MaestroModule } from '@/lib/maestro-sdk';
 import { TasksTab } from './TasksTab';
 import { TasksEmbedded } from './TasksEmbedded';
+import { runTasksMigration } from './migration';
 
 export default class TasksModule extends MaestroModule {
-  onload() {
+  async onload() {
+    // Run migration from old stores if needed
+    await runTasksMigration();
+
     // Register the tab view (Kanban board)
     this.registerTab({
       id: 'tasks',
@@ -37,11 +40,11 @@ export default class TasksModule extends MaestroModule {
     this.addCommand({
       id: 'add-task',
       name: 'Add Task',
-      shortcut: 'Cmd+Shift+A',  // A for Add (T is taken by restore tab)
+      shortcut: 'Cmd+Shift+A',
       callback: () => this.quickAddTask(),
     });
 
-    console.debug('[TasksModule] Loaded');
+    console.debug('[TasksModule] Loaded (v2 unified)');
   }
 
   onunload() {
@@ -52,7 +55,6 @@ export default class TasksModule extends MaestroModule {
     // Focus the task input in the active space
     const { activeSpace } = this.app.workspace;
     if (activeSpace) {
-      // Find and focus the task input
       const input = document.querySelector(
         `[data-space-task-input="${activeSpace.id}"]`
       ) as HTMLInputElement;
@@ -62,4 +64,3 @@ export default class TasksModule extends MaestroModule {
     }
   }
 }
-

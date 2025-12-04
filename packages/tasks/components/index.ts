@@ -1,9 +1,13 @@
 /**
  * Tasks Module Components
+ *
+ * Unified task components for both embedded and tab views.
  */
 
-export { TaskColumn } from './TaskColumn';
-export { TaskCard } from './TaskCard';
-export { SortableTaskCard } from './SortableTaskCard';
-export { TaskQuickAdd } from './TaskQuickAdd';
+// Kanban board components
+export { KanbanColumn } from './KanbanColumn';
+export { KanbanCard } from './KanbanCard';
+export { SortableKanbanCard } from './SortableKanbanCard';
 
+// Detail panel
+export { TaskDetailPanel } from './TaskDetailPanel';

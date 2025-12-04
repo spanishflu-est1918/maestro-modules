@@ -7,7 +7,7 @@ import type { ModuleManifest } from '@/lib/module-types';
 export const manifest: ModuleManifest = {
   id: 'tasks',
   name: 'Tasks',
-  version: '1.0.0',
+  version: '2.0.0', // Unified task system
   icon: 'CheckSquare',
 
   displayModes: {
@@ -21,11 +21,8 @@ export const manifest: ModuleManifest = {
     },
   },
 
-  // Uses two storage keys:
-  // - maestro-workspace-tasks: Simple tasks for SpaceCard
-  // - maestro-tasks: Full Kanban board tasks
-  storageKey: 'maestro-workspace-tasks',
+  // Unified storage key (migrated from old stores)
+  storageKey: 'maestro-tasks-unified',
 
   permissions: ['storage', 'spaces'],
 };
-

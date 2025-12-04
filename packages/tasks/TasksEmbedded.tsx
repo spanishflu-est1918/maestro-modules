@@ -1,263 +1,60 @@
 /**
- * Tasks Embedded View - Redesigned
+ * Tasks Embedded View (Unified)
  *
- * A clean, minimal task list with:
- * - Stable layout (no movement on hover)
- * - Clear drop zones for reordering and nesting
- * - Keyboard-accessible drag handles
- * - Smooth but subtle animations
+ * Compact widget in Space cards showing surfaced tasks.
+ * Shows what needs attention NOW (max 5 tasks).
+ *
+ * Shows:
+ * - Top 5 surfaced tasks
+ * - Checkbox to complete
+ * - Priority indicator (emoji)
+ * - Count badge: completed/total
+ *
+ * Actions:
+ * - Check/uncheck (toggles done)
+ * - Quick create (title only, goes to inbox)
+ * - "Open Board" link when >5 tasks exist
  */
 
-import { useState, useCallback, useRef, useMemo } from 'react';
-import type { DragEndEvent, DragStartEvent, UniqueIdentifier, DragMoveEvent } from '@dnd-kit/core';
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragOverlay,
-  MeasuringStrategy,
-  pointerWithin,
-} from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useState, useCallback, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useTasksData } from './hooks';
-import { SortableTaskRow } from './components/SortableTaskRow';
-import { TaskDragPreview } from './components/TaskDragPreview';
-import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useEmbeddedTasks } from './hooks';
+import { PRIORITY_CONFIG } from './types';
+import type { Task } from './types';
 import type { ModuleProps } from '@/lib/module-types';
-
-// Constants
-const MAX_DEPTH = 3;
-const NEST_THRESHOLD_PX = 40;
-const UNNEST_THRESHOLD_PX = -20;
 
 interface TasksEmbeddedProps extends ModuleProps {
   compact?: boolean;
 }
 
 export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
-  const [newTaskContent, setNewTaskContent] = useState('');
-  const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
-  const [nestingTarget, setNestingTarget] = useState<string | null>(null);
-  // Use ref for isUnnesting to avoid stale closure issues in callbacks
-  // Also keep a state for visual overlay rendering
-  const isUnnestingRef = useRef(false);
-  const [isUnnestingVisual, setIsUnnestingVisual] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const {
-    tasksWithDepth,
-    taskIds,
+    surfacedTasks,
+    counts,
     addTask,
-    toggleTask,
-    updateTaskContent,
+    toggleComplete,
+    updateTitle,
     archiveTask,
-    toggleFavourite,
-    moveTask,
-    moveToSpace,
-  } = useTasksData(spaceId);
-
-  // Find active task for drag overlay
-  const activeTask = activeId ? tasksWithDepth.find((t) => t.id === activeId) : null;
-
-  // Build a map for quick task lookups
-  const taskMap = useMemo(() => {
-    const map = new Map<string, TaskWithDepth>();
-    tasksWithDepth.forEach((t) => map.set(t.id, t));
-    return map;
-  }, [tasksWithDepth]);
-
-  // DnD sensors
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    setActiveId(event.active.id);
-    setNestingTarget(null);
-    isUnnestingRef.current = false;
-    setIsUnnestingVisual(false);
-  }, []);
-
-  // Use drag move to detect horizontal offset for nesting/unnesting
-  const handleDragMove = useCallback(
-    (event: DragMoveEvent) => {
-      const { active, delta, over } = event;
-
-      
-      const activeTask = taskMap.get(String(active.id));
-      if (!activeTask) {
-        setNestingTarget(null);
-        isUnnestingRef.current = false;
-        return;
-      }
-
-      // Check if dragging to the left (outdent/unnest)
-      if (delta.x < UNNEST_THRESHOLD_PX && activeTask.parentId) {
-        setNestingTarget(null);
-        isUnnestingRef.current = true;
-        setIsUnnestingVisual(true);
-        return;
-      }
-
-      // Reset unnesting if not dragging far enough left
-      isUnnestingRef.current = false;
-      setIsUnnestingVisual(false);
-
-      if (!over || over.id === active.id) {
-        setNestingTarget(null);
-        return;
-      }
-
-      const overTask = taskMap.get(String(over.id));
-
-      if (!overTask) {
-        setNestingTarget(null);
-        return;
-      }
-
-      // Check if dragging to the right (indent/nest)
-      const isNesting = delta.x > NEST_THRESHOLD_PX;
-
-      if (isNesting) {
-        // Validate nesting is allowed
-        if (overTask.depth >= MAX_DEPTH - 1) {
-          setNestingTarget(null);
-          return;
-        }
-
-        // Can't nest into own descendants
-        const isDescendantOfActive = (checkId: string): boolean => {
-          const task = taskMap.get(checkId);
-          if (!task?.parentId) return false;
-          if (task.parentId === active.id) return true;
-          return isDescendantOfActive(task.parentId);
-        };
-
-        if (isDescendantOfActive(String(over.id))) {
-          setNestingTarget(null);
-          return;
-        }
-
-        // Can't nest if already a child of this task
-        if (activeTask.parentId === over.id) {
-          setNestingTarget(null);
-          return;
-        }
-
-        setNestingTarget(String(over.id));
-      } else {
-        setNestingTarget(null);
-      }
-    },
-    [taskMap]
-  );
-
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active, over, delta } = event;
-
-      const activeTask = taskMap.get(String(active.id));
-
-      // Calculate actual drag distance from rect positions
-      let actualDeltaX = delta.x;
-      const activeRect = active.rect.current.translated;
-      if (activeRect && active.rect.current.initial) {
-        actualDeltaX = activeRect.left - active.rect.current.initial.left;
-      }
-
-      // Handle unnesting - either via ref flag OR via delta detection at drop time
-      const shouldUnnest = (isUnnestingRef.current || actualDeltaX < UNNEST_THRESHOLD_PX) && activeTask?.parentId;
-
-      if (shouldUnnest && activeTask?.parentId) {
-        // Move task to grandparent (or root if parent is at root)
-        const parentTask = taskMap.get(activeTask.parentId);
-        const grandparentId = parentTask?.parentId; // undefined for root level
-
-        // Find position after parent in grandparent's children
-        const grandparentChildren = tasksWithDepth.filter((t) => t.parentId === grandparentId);
-        const parentIndex = grandparentChildren.findIndex((t) => t.id === activeTask.parentId);
-        const newPosition = parentIndex + 1;
-
-        moveTask(String(active.id), newPosition, grandparentId);
-
-        setActiveId(null);
-        setNestingTarget(null);
-        isUnnestingRef.current = false;
-        setIsUnnestingVisual(false);
-        return;
-      }
-
-      if (!over || active.id === over.id) {
-        setActiveId(null);
-        setNestingTarget(null);
-        isUnnestingRef.current = false;
-        setIsUnnestingVisual(false);
-        return;
-      }
-
-      const overTask = taskMap.get(String(over.id));
-
-      if (!activeTask || !overTask) {
-        setActiveId(null);
-        setNestingTarget(null);
-        isUnnestingRef.current = false;
-        return;
-      }
-
-      if (nestingTarget === over.id) {
-        // Nesting: make active a child of over
-        const childCount = tasksWithDepth.filter((t) => t.parentId === over.id).length;
-        moveTask(String(active.id), childCount, String(over.id));
-      } else {
-        // Simple reorder: move active to over's position
-        const overParentId = overTask.parentId;
-        const siblings = tasksWithDepth.filter((t) => t.parentId === overParentId);
-        const overIndex = siblings.findIndex((t) => t.id === over.id);
-
-        if (activeTask.parentId !== overParentId) {
-          moveTask(String(active.id), overIndex, overParentId);
-        } else {
-          const currentIndex = siblings.findIndex((t) => t.id === active.id);
-          const adjustedIndex = currentIndex < overIndex ? overIndex : overIndex;
-          moveTask(String(active.id), adjustedIndex, overParentId);
-        }
-      }
-
-      setActiveId(null);
-      setNestingTarget(null);
-      isUnnestingRef.current = false;
-    },
-    [taskMap, tasksWithDepth, nestingTarget, moveTask]
-  );
-
-  const handleDragCancel = useCallback(() => {
-    setActiveId(null);
-    setNestingTarget(null);
-    isUnnestingRef.current = false;
-  }, []);
+  } = useEmbeddedTasks(spaceId);
 
   const handleAddTask = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (newTaskContent.trim()) {
-        addTask(newTaskContent.trim());
-        setNewTaskContent('');
+      if (newTaskTitle.trim()) {
+        addTask(newTaskTitle.trim());
+        setNewTaskTitle('');
         inputRef.current?.focus();
       }
     },
-    [newTaskContent, addTask]
+    [newTaskTitle, addTask]
   );
 
   const handleInputKeyDown = useCallback(
@@ -265,25 +62,66 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
       e.stopPropagation();
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (newTaskContent.trim()) {
-          addTask(newTaskContent.trim());
-          setNewTaskContent('');
+        if (newTaskTitle.trim()) {
+          addTask(newTaskTitle.trim());
+          setNewTaskTitle('');
         }
       }
     },
-    [newTaskContent, addTask]
+    [newTaskTitle, addTask]
   );
+
+  const startEditing = useCallback((task: Task) => {
+    setEditingId(task.id);
+    setEditValue(task.title);
+  }, []);
+
+  const saveEdit = useCallback(() => {
+    if (editingId && editValue.trim()) {
+      updateTitle(editingId, editValue.trim());
+    }
+    setEditingId(null);
+    setEditValue('');
+  }, [editingId, editValue, updateTitle]);
+
+  const handleEditKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEdit();
+      } else if (e.key === 'Escape') {
+        setEditingId(null);
+        setEditValue('');
+      }
+    },
+    [saveEdit]
+  );
+
+  const hasMoreTasks = counts.active > 5;
 
   return (
     <div className="flex flex-col h-full" onClick={(e) => e.stopPropagation()}>
+      {/* Header with counts */}
+      <div className="flex items-center justify-between mb-2 px-1">
+        <span className="text-xs text-muted-foreground">
+          {counts.completed}/{counts.total} done
+        </span>
+        {hasMoreTasks && (
+          <span className="text-xs text-muted-foreground">
+            +{counts.active - 5} more
+          </span>
+        )}
+      </div>
+
       {/* Add task input */}
       <form onSubmit={handleAddTask} className="flex-shrink-0 mb-2">
         <input
           ref={inputRef}
           data-space-task-input={spaceId}
           type="text"
-          value={newTaskContent}
-          onChange={(e) => setNewTaskContent(e.target.value)}
+          value={newTaskTitle}
+          onChange={(e) => setNewTaskTitle(e.target.value)}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={handleInputKeyDown}
           placeholder="Add a task..."
@@ -298,47 +136,147 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
 
       {/* Tasks list */}
       <ScrollArea className="flex-1 min-h-0">
-        {tasksWithDepth.length > 0 ? (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={pointerWithin}
-            onDragStart={handleDragStart}
-            onDragMove={handleDragMove}
-            onDragEnd={handleDragEnd}
-            onDragCancel={handleDragCancel}
-            measuring={{
-              droppable: {
-                strategy: MeasuringStrategy.Always,
-              },
-            }}
-          >
-            <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
-              <div className="space-y-px pb-2 pr-2">
-                {tasksWithDepth.map((task) => (
-                  <SortableTaskRow
-                    key={task.id}
-                    task={task}
-                    isNestTarget={nestingTarget === task.id}
-                    isDragging={activeId === task.id}
-                    onToggle={toggleTask}
-                    onUpdate={updateTaskContent}
-                    onArchive={archiveTask}
-                    onToggleFavourite={toggleFavourite}
-                    onMoveToSpace={moveToSpace}
-                  />
-                ))}
-              </div>
-            </SortableContext>
-
-            {/* Drag overlay */}
-            <DragOverlay dropAnimation={null}>
-              {activeTask ? <TaskDragPreview task={activeTask} isNesting={!!nestingTarget} isUnnesting={isUnnestingVisual} /> : null}
-            </DragOverlay>
-          </DndContext>
+        {surfacedTasks.length > 0 ? (
+          <div className="space-y-1 pb-2 pr-2">
+            {surfacedTasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                isEditing={editingId === task.id}
+                editValue={editValue}
+                onToggle={() => toggleComplete(task.id)}
+                onStartEdit={() => startEditing(task)}
+                onEditChange={setEditValue}
+                onEditKeyDown={handleEditKeyDown}
+                onEditBlur={saveEdit}
+                onArchive={() => archiveTask(task.id)}
+              />
+            ))}
+          </div>
         ) : (
-          <p className="text-xs text-center py-4 text-muted-foreground">No tasks yet</p>
+          <p className="text-xs text-center py-4 text-muted-foreground">
+            No tasks yet
+          </p>
         )}
       </ScrollArea>
+    </div>
+  );
+}
+
+// ============================================================================
+// Task Row Component
+// ============================================================================
+
+interface TaskRowProps {
+  task: Task;
+  isEditing: boolean;
+  editValue: string;
+  onToggle: () => void;
+  onStartEdit: () => void;
+  onEditChange: (value: string) => void;
+  onEditKeyDown: (e: React.KeyboardEvent) => void;
+  onEditBlur: () => void;
+  onArchive: () => void;
+}
+
+function TaskRow({
+  task,
+  isEditing,
+  editValue,
+  onToggle,
+  onStartEdit,
+  onEditChange,
+  onEditKeyDown,
+  onEditBlur,
+  onArchive,
+}: TaskRowProps) {
+  const isCompleted = task.status === 'done';
+  const priorityConfig = PRIORITY_CONFIG[task.priority];
+
+  return (
+    <div
+      className={cn(
+        'group flex items-center gap-2 px-2 py-1.5 rounded-md',
+        'hover:bg-muted/50 transition-colors',
+        isCompleted && 'opacity-60'
+      )}
+    >
+      {/* Checkbox */}
+      <Checkbox
+        checked={isCompleted}
+        onCheckedChange={onToggle}
+        className="h-4 w-4 flex-shrink-0"
+      />
+
+      {/* Priority indicator */}
+      {priorityConfig.emoji && (
+        <span className="text-xs flex-shrink-0" title={priorityConfig.label}>
+          {priorityConfig.emoji}
+        </span>
+      )}
+
+      {/* Title */}
+      {isEditing ? (
+        <input
+          type="text"
+          value={editValue}
+          onChange={(e) => onEditChange(e.target.value)}
+          onKeyDown={onEditKeyDown}
+          onBlur={onEditBlur}
+          onClick={(e) => e.stopPropagation()}
+          autoFocus
+          className={cn(
+            'flex-1 bg-transparent border-0 px-0 py-0',
+            'text-xs text-foreground',
+            'focus:outline-none focus:ring-0'
+          )}
+        />
+      ) : (
+        <span
+          className={cn(
+            'flex-1 text-xs truncate cursor-pointer',
+            isCompleted && 'line-through'
+          )}
+          onClick={onStartEdit}
+        >
+          {task.title}
+        </span>
+      )}
+
+      {/* Status badge for in-progress */}
+      {task.status === 'in-progress' && (
+        <span className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary rounded">
+          Active
+        </span>
+      )}
+
+      {/* Delete button (on hover) */}
+      <button
+        className={cn(
+          'opacity-0 group-hover:opacity-100 transition-opacity',
+          'p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive'
+        )}
+        onClick={(e) => {
+          e.stopPropagation();
+          onArchive();
+        }}
+        title="Archive task"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        </svg>
+      </button>
     </div>
   );
 }

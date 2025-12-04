@@ -1,18 +1,19 @@
 /**
- * Tasks Tab View
+ * Tasks Tab View (Unified)
  *
- * Full Kanban board for task management with columns for
- * Inbox, Next, Active, and Done statuses.
+ * Full Kanban board for task management with columns:
+ * Inbox → Todo → In Progress → Done
  *
- * NOTE: This component uses the useKanbanData hook for data access.
- * Child components (TaskColumn, TaskCard) may still import from stores
- * directly as they are internal to this module.
+ * Features:
+ * - Drag between columns (changes status)
+ * - Drag within column (changes position)
+ * - Click task → detail panel slides in
+ * - Inline create per column
+ * - Archive all completed
  */
 
 import { useState } from 'react';
-import type {
-  DragEndEvent,
-  DragStartEvent} from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   DndContext,
   DragOverlay,
@@ -21,30 +22,32 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { useKanbanData } from './hooks';
-import { TaskColumn } from './components/TaskColumn';
-import { TaskCard } from './components/TaskCard';
+import { useKanbanTasks } from './hooks';
+import { KanbanColumn } from './components/KanbanColumn';
+import { KanbanCard } from './components/KanbanCard';
+import { TaskDetailPanel } from './components/TaskDetailPanel';
+import { TASK_COLUMNS, type TaskStatus } from './types';
 import type { ModuleProps } from '@/lib/module-types';
-import type { TaskStatus } from '@/stores/tasks.store';
 
 interface TasksTabProps extends ModuleProps {
-  boardTabId?: string;
   showStats?: boolean;
 }
 
-const COLUMNS: Array<{ id: TaskStatus; title: string }> = [
-  { id: 'inbox', title: 'Inbox' },
-  { id: 'next', title: 'Next' },
-  { id: 'active', title: 'Active' },
-  { id: 'done', title: 'Done ✓' },
-];
-
-export function TasksTab({ tabId, showStats = true }: TasksTabProps) {
-  const boardTabId = tabId || 'default';
+export function TasksTab({ spaceId, showStats = true }: TasksTabProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
-  // Use module hook for data access
-  const { tasks, tasksByColumn, stats, moveTask } = useKanbanData(boardTabId);
+  const {
+    tasks,
+    tasksByColumn,
+    counts,
+    addTask,
+    moveToStatus,
+    archiveCompleted,
+  } = useKanbanTasks(spaceId);
+
+  // Columns to display (exclude archived)
+  const visibleColumns = TASK_COLUMNS.filter((c) => c.showInBoard);
 
   // Configure sensors for better drag experience
   const sensors = useSensors(
@@ -73,7 +76,8 @@ export function TasksTab({ tabId, showStats = true }: TasksTabProps) {
     let newStatus: TaskStatus;
 
     // Check if we dropped on a column directly
-    if (over.id === 'inbox' || over.id === 'next' || over.id === 'active' || over.id === 'done') {
+    const columnIds = visibleColumns.map((c) => c.id);
+    if (columnIds.includes(over.id as TaskStatus)) {
       newStatus = over.id as TaskStatus;
     } else {
       // Dropped on another task - find its column
@@ -84,7 +88,7 @@ export function TasksTab({ tabId, showStats = true }: TasksTabProps) {
 
     // Only move if status changed
     if (task.status !== newStatus) {
-      moveTask(taskId, newStatus);
+      moveToStatus(taskId, newStatus);
     }
   };
 
@@ -101,14 +105,14 @@ export function TasksTab({ tabId, showStats = true }: TasksTabProps) {
         <div className="h-14 flex items-center justify-between px-4 border-b border-border">
           <h2 className="text-lg font-semibold">Tasks</h2>
           <div className="flex gap-4 text-sm text-muted-foreground">
-            <span>Active: {stats.active}</span>
-            <span>Today: {stats.completedToday}</span>
+            <span>Active: {counts.active}</span>
+            <span>Done: {counts.completed}</span>
           </div>
         </div>
       )}
 
       {/* Board */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden flex">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -116,22 +120,33 @@ export function TasksTab({ tabId, showStats = true }: TasksTabProps) {
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
         >
-          <div className="task-board grid grid-cols-4 gap-4 p-4 h-full">
-            {COLUMNS.map((column) => (
-              <TaskColumn
+          <div className="task-board grid grid-cols-4 gap-4 p-4 flex-1">
+            {visibleColumns.map((column) => (
+              <KanbanColumn
                 key={column.id}
                 id={column.id}
                 title={column.title}
-                tasks={tasksByColumn[column.id]}
-                boardTabId={boardTabId}
+                tasks={tasksByColumn[column.id] || []}
+                onAddTask={(title) => addTask(title, column.id)}
+                onSelectTask={setSelectedTaskId}
+                onArchiveAll={column.id === 'done' ? archiveCompleted : undefined}
               />
             ))}
           </div>
 
-          <DragOverlay>{activeTask ? <TaskCard task={activeTask} /> : null}</DragOverlay>
+          <DragOverlay>
+            {activeTask ? <KanbanCard task={activeTask} isDragging /> : null}
+          </DragOverlay>
         </DndContext>
+
+        {/* Detail panel */}
+        {selectedTaskId && (
+          <TaskDetailPanel
+            taskId={selectedTaskId}
+            onClose={() => setSelectedTaskId(null)}
+          />
+        )}
       </div>
     </div>
   );
 }
-

@@ -3,10 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Star, Check, Trash2, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-  useWorkspaceTasksStore,
-  workspaceTasksActions,
-  type WorkspaceTask,
-} from '@/stores/workspace-tasks.store';
+  useTasksStore,
+  tasksSelectors,
+  tasksActions,
+  type Task,
+} from '@/modules/tasks';
 import { useSpacesStore } from '@/stores/spaces.store';
 import { navigationActions } from '@/stores/workspace.store';
 import {
@@ -21,7 +22,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 export function FavouritesOverlay() {
   const [isOpen, setIsOpen] = useState(false);
-  const { tasks } = useWorkspaceTasksStore();
+  const store = useTasksStore();
   const { spaces } = useSpacesStore();
 
   // Listen for toggle event from module
@@ -39,16 +40,10 @@ export function FavouritesOverlay() {
 
   // Get favourited tasks grouped by space
   const { favouritedTasks, groupedBySpace } = useMemo(() => {
-    const favourited = tasks
-      .filter((t) => t.isFavourited && !t.archivedAt)
-      .sort((a, b) => {
-        const aTime = a.favouritedAt ? new Date(a.favouritedAt).getTime() : 0;
-        const bTime = b.favouritedAt ? new Date(b.favouritedAt).getTime() : 0;
-        return bTime - aTime;
-      });
+    const favourited = tasksSelectors.getFavouritedTasks();
 
     // Group by space
-    const grouped = new Map<string, { space: (typeof spaces)[string] | null; tasks: WorkspaceTask[] }>();
+    const grouped = new Map<string, { space: (typeof spaces)[string] | null; tasks: Task[] }>();
     for (const task of favourited) {
       const existing = grouped.get(task.spaceId);
       const space = spaces[task.spaceId] || null;
@@ -60,15 +55,12 @@ export function FavouritesOverlay() {
     }
 
     return { favouritedTasks: favourited, groupedBySpace: grouped };
-  }, [tasks, spaces]);
+  }, [store.tasks, spaces]);
 
-  const handleGoToSpace = useCallback(
-    (spaceId: string) => {
-      navigationActions.drillIn(spaceId);
-      setIsOpen(false);
-    },
-    []
-  );
+  const handleGoToSpace = useCallback((spaceId: string) => {
+    navigationActions.drillIn(spaceId);
+    setIsOpen(false);
+  }, []);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -120,7 +112,7 @@ export function FavouritesOverlay() {
 interface SpaceTaskGroupProps {
   spaceId: string;
   space: { id: string; name: string; icon?: string; color?: string } | null;
-  tasks: WorkspaceTask[];
+  tasks: Task[];
   onGoToSpace: (spaceId: string) => void;
 }
 
@@ -174,14 +166,16 @@ const SpaceTaskGroup = memo(function SpaceTaskGroup({
 });
 
 interface FavouriteTaskItemProps {
-  task: WorkspaceTask;
+  task: Task;
 }
 
 const FavouriteTaskItem = memo(function FavouriteTaskItem({ task }: FavouriteTaskItemProps) {
+  const isCompleted = task.status === 'done';
+
   const handleToggle = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      workspaceTasksActions.toggleTask(task.id);
+      tasksActions.toggleComplete(task.id);
     },
     [task.id]
   );
@@ -189,7 +183,7 @@ const FavouriteTaskItem = memo(function FavouriteTaskItem({ task }: FavouriteTas
   const handleUnfavourite = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      workspaceTasksActions.unfavouriteTask(task.id);
+      tasksActions.unfavouriteTask(task.id);
     },
     [task.id]
   );
@@ -197,7 +191,7 @@ const FavouriteTaskItem = memo(function FavouriteTaskItem({ task }: FavouriteTas
   const handleArchive = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      workspaceTasksActions.archiveTask(task.id);
+      tasksActions.archiveTask(task.id);
     },
     [task.id]
   );
@@ -221,22 +215,22 @@ const FavouriteTaskItem = memo(function FavouriteTaskItem({ task }: FavouriteTas
         className={cn(
           'flex-shrink-0 w-4 h-4 mt-0.5 rounded border-2 transition-all cursor-pointer',
           'flex items-center justify-center',
-          task.completed
+          isCompleted
             ? 'bg-primary border-primary'
             : 'border-muted-foreground/30 hover:border-muted-foreground/50'
         )}
       >
-        {task.completed && <Check className="w-3 h-3 text-primary-foreground" strokeWidth={3} />}
+        {isCompleted && <Check className="w-3 h-3 text-primary-foreground" strokeWidth={3} />}
       </div>
 
       {/* Content */}
       <span
         className={cn(
           'flex-1 text-xs leading-relaxed break-words',
-          task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
+          isCompleted ? 'line-through text-muted-foreground' : 'text-foreground'
         )}
       >
-        {task.content}
+        {task.title}
       </span>
 
       {/* Actions */}

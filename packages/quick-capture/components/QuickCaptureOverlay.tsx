@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Check, ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSpacesStore, getSpacesStore } from '@/stores/spaces.store';
-import { workspaceTasksActions, getWorkspaceTasksStore } from '@/stores/workspace-tasks.store';
+import { tasksActions, getTasksStore } from '@/modules/tasks';
 import type { Space } from '@/types';
 
 export function QuickCaptureOverlay() {
@@ -76,7 +76,7 @@ export function QuickCaptureOverlay() {
   const handleAddTask = useCallback(() => {
     if (!taskContent.trim() || !selectedSpaceId) return;
 
-    const task = workspaceTasksActions.addTask(selectedSpaceId, taskContent.trim());
+    const task = tasksActions.addTask(selectedSpaceId, taskContent.trim());
     setRecentlyAdded((prev) => [task.id, ...prev].slice(0, 5));
     setTaskContent('');
     inputRef.current?.focus();
@@ -295,9 +295,9 @@ function RecentTask({ taskId, index }: { taskId: string; index: number }) {
 
   // Get task from store (one-time read via useMemo)
   const task = useMemo(() => {
-    const store = getWorkspaceTasksStore();
+    const store = getTasksStore();
     const found = store.tasks.find((t: { id: string }) => t.id === taskId);
-    return found ? { content: found.content, spaceId: found.spaceId } : null;
+    return found ? { title: found.title, spaceId: found.spaceId } : null;
   }, [taskId]);
 
   if (!task) return null;
@@ -320,7 +320,7 @@ function RecentTask({ taskId, index }: { taskId: string; index: number }) {
           {space.name}
         </span>
       )}
-      <span className="truncate">{task.content}</span>
+      <span className="truncate">{task.title}</span>
     </motion.div>
   );
 }
