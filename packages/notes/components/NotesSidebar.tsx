@@ -5,7 +5,6 @@
  */
 
 import { useState, useMemo } from 'react';
-import { useSnapshot } from 'valtio';
 import {
   ChevronRight,
   ChevronDown,
@@ -23,7 +22,7 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { TreeNode } from '@/stores/notes.store';
-import { notesStore, notesActions, notesComputed } from '@/stores/notes.store';
+import { useNotesStore, notesActions, notesComputed } from '@/stores/notes.store';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +43,7 @@ export function NotesSidebar({ spaceId }: NotesSidebarProps) {
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [newItemName, setNewItemName] = useState('');
 
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
 
   const tree = useMemo(
     () => notesComputed.buildTree(spaceId),
@@ -234,7 +233,7 @@ interface TreeNodeComponentProps {
 }
 
 function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
 
   const currentItem =
     node.type === 'note'
@@ -381,7 +380,7 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
 }
 
 function NoteItem({ noteId }: { noteId: string }) {
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
   const note = snap.notes.find((n) => n.id === noteId);
 
   if (!note) return null;

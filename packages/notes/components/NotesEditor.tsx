@@ -5,9 +5,8 @@
  */
 
 import type { SerializedEditorState } from 'lexical';
-import { useSnapshot } from 'valtio';
 import { FileText } from 'lucide-react';
-import { notesStore, notesActions } from '@/stores/notes.store';
+import { useNotesStore, notesActions } from '@/stores/notes.store';
 import { Editor } from '@/components/blocks/editor-x/editor';
 
 interface NotesEditorProps {
@@ -36,7 +35,7 @@ const emptyEditorState = {
 } as unknown as SerializedEditorState;
 
 export function NotesEditor({ noteId }: NotesEditorProps) {
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
   const note = snap.notes.find((n) => n.id === noteId);
 
   if (!note) {

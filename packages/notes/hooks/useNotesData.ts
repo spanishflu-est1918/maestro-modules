@@ -9,9 +9,8 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { useSnapshot } from 'valtio';
 import {
-  notesStore,
+  useNotesStore,
   notesActions,
   notesComputed,
   type Note,
@@ -69,7 +68,7 @@ export interface NotesDataResult {
  * @param spaceId - The space to get notes for
  */
 export function useNotesData(spaceId: string): NotesDataResult {
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
 
   // Filter notes and folders for this space
   const notes = useMemo(
