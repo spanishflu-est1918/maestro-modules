@@ -12,7 +12,7 @@ import { useCallback, useMemo } from 'react';
 import {
   useNotesStore,
   notesActions,
-  notesComputed,
+  notesSelectors,
   type Note,
   type Folder,
   type TreeNode,
@@ -30,6 +30,10 @@ export interface NotesDataResult {
   activeNote: Note | undefined;
   /** Pinned notes */
   pinnedNotes: Note[];
+  /** Surfaced notes (appear in embedded view, sorted by position) */
+  surfacedNotes: Note[];
+  /** Default note (scratchpad) for the space */
+  defaultNote: Note | undefined;
   /** File tree structure */
   tree: TreeNode[];
   /** All tags */
@@ -37,7 +41,9 @@ export interface NotesDataResult {
   /** UI state */
   sidebarCollapsed: boolean;
   /** Create a new note */
-  createNote: (name: string, parentId?: string) => Note;
+  createNote: (name: string, parentId?: string, options?: { isSurfaced?: boolean }) => Note;
+  /** Create a new surfaced note (auto-surfaces) */
+  createSurfacedNote: (name: string) => Note;
   /** Create a new folder */
   createFolder: (name: string, parentId?: string) => Folder;
   /** Update note content */
@@ -46,7 +52,7 @@ export interface NotesDataResult {
   renameNote: (noteId: string, name: string) => void;
   /** Rename a folder */
   renameFolder: (folderId: string, name: string) => void;
-  /** Delete a note */
+  /** Delete a note (cannot delete default note) */
   deleteNote: (noteId: string) => void;
   /** Delete a folder */
   deleteFolder: (folderId: string) => void;
@@ -56,6 +62,12 @@ export interface NotesDataResult {
   toggleFolder: (folderId: string) => void;
   /** Toggle note pinned state */
   togglePin: (noteId: string) => void;
+  /** Toggle note surfaced state */
+  toggleSurface: (noteId: string) => void;
+  /** Reorder surfaced notes */
+  reorderSurfacedNotes: (orderedNoteIds: string[]) => void;
+  /** Ensure default note exists for this space */
+  ensureDefaultNote: (spaceName?: string) => Note | null;
   /** Add a tag to a note */
   addTag: (noteId: string, tag: string) => void;
   /** Remove a tag from a note */
@@ -86,16 +98,31 @@ export function useNotesData(spaceId: string): NotesDataResult {
     [notes]
   );
 
+  // Surfaced notes (sorted by position)
+  const surfacedNotes = useMemo(
+    () =>
+      notes
+        .filter((n) => n.isSurfaced)
+        .sort((a, b) => a.surfacedPosition - b.surfacedPosition),
+    [notes]
+  );
+
+  // Default note (scratchpad)
+  const defaultNote = useMemo(
+    () => notes.find((n) => n.isDefault),
+    [notes]
+  );
+
   // Build tree - memoized based on notes and folders
   const tree = useMemo(
-    () => notesComputed.buildTree(spaceId),
+    () => notesSelectors.buildTree(spaceId),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [spaceId, snap.notes, snap.folders]
   );
 
   // All tags
   const allTags = useMemo(
-    () => notesComputed.getAllTags(),
+    () => notesSelectors.getAllTags(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [snap.notes]
   );
@@ -108,7 +135,13 @@ export function useNotesData(spaceId: string): NotesDataResult {
 
   // Actions bound to spaceId
   const createNote = useCallback(
-    (name: string, parentId?: string) => notesActions.createNote(spaceId, name, parentId),
+    (name: string, parentId?: string, options?: { isSurfaced?: boolean }) =>
+      notesActions.createNote(spaceId, name, parentId, options),
+    [spaceId]
+  );
+
+  const createSurfacedNote = useCallback(
+    (name: string) => notesActions.createNote(spaceId, name, undefined, { isSurfaced: true }),
     [spaceId]
   );
 
@@ -149,6 +182,24 @@ export function useNotesData(spaceId: string): NotesDataResult {
     notesActions.togglePin(noteId);
   }, []);
 
+  const toggleSurface = useCallback((noteId: string) => {
+    notesActions.toggleSurface(noteId);
+  }, []);
+
+  const reorderSurfacedNotes = useCallback(
+    (orderedNoteIds: string[]) => {
+      notesActions.reorderSurfacedNotes(spaceId, orderedNoteIds);
+    },
+    [spaceId]
+  );
+
+  const ensureDefaultNote = useCallback(
+    (spaceName?: string): Note | null => {
+      return notesActions.ensureDefaultNote(spaceId, spaceName);
+    },
+    [spaceId]
+  );
+
   const addTag = useCallback((noteId: string, tag: string) => {
     notesActions.addTag(noteId, tag);
   }, []);
@@ -163,10 +214,13 @@ export function useNotesData(spaceId: string): NotesDataResult {
     activeNoteId,
     activeNote,
     pinnedNotes,
+    surfacedNotes,
+    defaultNote,
     tree,
     allTags,
     sidebarCollapsed: snap.sidebarCollapsed,
     createNote,
+    createSurfacedNote,
     createFolder,
     updateNote,
     renameNote,
@@ -176,6 +230,9 @@ export function useNotesData(spaceId: string): NotesDataResult {
     setActiveNote,
     toggleFolder,
     togglePin,
+    toggleSurface,
+    reorderSurfacedNotes,
+    ensureDefaultNote,
     addTag,
     removeTag,
   };
