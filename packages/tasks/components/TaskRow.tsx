@@ -9,6 +9,13 @@ import { useState, useCallback, useRef, useEffect, memo } from 'react';
 import { Check, Trash2, Star, GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TaskWithDepth } from '@/stores/workspace-tasks.store';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import { MoveToMenu } from '@/modules/inbox/components/MoveToMenu';
 
 // Constants
 const INDENT_PX = 12;
@@ -22,6 +29,7 @@ export interface TaskRowProps {
   onUpdate: (taskId: string, content: string) => void;
   onArchive: (taskId: string) => void;
   onToggleFavourite: (taskId: string) => void;
+  onMoveToSpace?: (taskId: string, targetSpaceId: string) => void;
 }
 
 export const TaskRow = memo(function TaskRow({
@@ -33,6 +41,7 @@ export const TaskRow = memo(function TaskRow({
   onUpdate,
   onArchive,
   onToggleFavourite,
+  onMoveToSpace,
 }: TaskRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(task.content);
@@ -105,18 +114,27 @@ export const TaskRow = memo(function TaskRow({
     [task.id, onToggleFavourite]
   );
 
+  const handleMoveToSpace = useCallback(
+    (targetSpaceId: string) => {
+      onMoveToSpace?.(task.id, targetSpaceId);
+    },
+    [task.id, onMoveToSpace]
+  );
+
   return (
-    <div
-      data-testid="task-row"
-      data-task-id={task.id}
-      data-depth={task.depth}
-      className={cn(
-        'group/task flex items-center gap-1.5 pr-1 py-1.5 rounded-md',
-        'transition-colors duration-100',
-        isDragging ? 'opacity-30' : 'hover:bg-muted/40'
-      )}
-      style={{ paddingLeft: 4 + task.depth * INDENT_PX }}
-    >
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          data-testid="task-row"
+          data-task-id={task.id}
+          data-depth={task.depth}
+          className={cn(
+            'group/task flex items-center gap-1.5 pr-1 py-1.5 rounded-md',
+            'transition-colors duration-100',
+            isDragging ? 'opacity-30' : 'hover:bg-muted/40'
+          )}
+          style={{ paddingLeft: 4 + task.depth * INDENT_PX }}
+        >
       {/* Drag handle - always present, opacity changes */}
       <button
         ref={dragHandleRef}
@@ -203,6 +221,17 @@ export const TaskRow = memo(function TaskRow({
           <Trash2 className="w-3 h-3" />
         </button>
       </div>
-    </div>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        {onMoveToSpace && (
+          <MoveToMenu currentSpaceId={task.spaceId} onMove={handleMoveToSpace} />
+        )}
+        <ContextMenuItem onClick={handleDelete} className="text-destructive">
+          <Trash2 className="w-4 h-4 mr-2" />
+          Delete
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 });

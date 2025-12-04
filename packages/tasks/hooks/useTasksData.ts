@@ -39,6 +39,8 @@ export interface TasksDataResult {
   toggleFavourite: (taskId: string) => void;
   /** Move a task to a position, optionally nesting under a parent */
   moveTask: (taskId: string, targetIndex: number, parentId?: string) => void;
+  /** Move a task to a different space */
+  moveToSpace: (taskId: string, targetSpaceId: string) => void;
   /** Set a task's parent (for nesting) */
   setTaskParent: (taskId: string, parentId: string | undefined) => void;
   /** Get the depth of a task */
@@ -141,6 +143,10 @@ export function useTasksData(spaceId: string): TasksDataResult {
     workspaceTasksActions.moveTask(taskId, targetIndex, parentId);
   }, []);
 
+  const moveToSpace = useCallback((taskId: string, targetSpaceId: string) => {
+    workspaceTasksActions.moveToSpace(taskId, targetSpaceId);
+  }, []);
+
   const setTaskParent = useCallback((taskId: string, parentId: string | undefined) => {
     workspaceTasksActions.setTaskParent(taskId, parentId);
   }, []);
@@ -176,6 +182,7 @@ export function useTasksData(spaceId: string): TasksDataResult {
     reorderTasks,
     toggleFavourite,
     moveTask,
+    moveToSpace,
     setTaskParent,
     getTaskDepth,
     undo,

@@ -57,6 +57,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
     archiveTask,
     toggleFavourite,
     moveTask,
+    moveToSpace,
   } = useTasksData(spaceId);
 
   // Find active task for drag overlay
@@ -323,6 +324,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
                     onUpdate={updateTaskContent}
                     onArchive={archiveTask}
                     onToggleFavourite={toggleFavourite}
+                    onMoveToSpace={moveToSpace}
                   />
                 ))}
               </div>
