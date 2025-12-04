@@ -21,7 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoveToMenu } from '@/modules/inbox/components/MoveToMenu';
+import { MoveToMenu } from '@/components/MoveToMenu';
 
 // Constants
 const INDENT_PX = 12;

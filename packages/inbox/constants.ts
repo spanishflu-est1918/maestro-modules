@@ -1,9 +1,8 @@
 /**
  * Inbox Module Constants
+ *
+ * Re-exports shared constants for backwards compatibility.
+ * New code should import directly from '@/lib/constants'.
  */
 
-/** Well-known ID for the inbox space - protected from deletion/archival */
-export const INBOX_SPACE_ID = 'inbox';
-
-/** Default color for the inbox space (muted gray) */
-export const INBOX_COLOR = '#6b7280';
+export { INBOX_SPACE_ID, INBOX_COLOR } from '@/lib/constants';

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Inbox } from 'lucide-react';
-import { useSnapshot } from 'valtio';
-import { contributionRegistry } from '@/lib/maestro-sdk';
+import { contributionRegistry, useRegistryState } from '@/lib/maestro-sdk';
 import { navigationActions } from '@/stores/workspace.store';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -13,7 +12,7 @@ import { INBOX_SPACE_ID } from '../constants';
  */
 export function InboxStatusBarItem() {
   // Subscribe to registry changes to recompute count when handlers change
-  const registryState = useSnapshot(contributionRegistry.state);
+  const registryState = useRegistryState();
 
   const inboxCount = useMemo(() => {
     // Access registryState.version to ensure reactivity when handlers change
