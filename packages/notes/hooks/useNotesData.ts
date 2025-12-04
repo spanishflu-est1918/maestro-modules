@@ -12,7 +12,7 @@ import { useCallback, useMemo } from 'react';
 import {
   useNotesStore,
   notesActions,
-  notesComputed,
+  notesSelectors,
   type Note,
   type Folder,
   type TreeNode,
@@ -115,14 +115,14 @@ export function useNotesData(spaceId: string): NotesDataResult {
 
   // Build tree - memoized based on notes and folders
   const tree = useMemo(
-    () => notesComputed.buildTree(spaceId),
+    () => notesSelectors.buildTree(spaceId),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [spaceId, snap.notes, snap.folders]
   );
 
   // All tags
   const allTags = useMemo(
-    () => notesComputed.getAllTags(),
+    () => notesSelectors.getAllTags(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [snap.notes]
   );

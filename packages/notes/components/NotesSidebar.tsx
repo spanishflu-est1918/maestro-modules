@@ -25,7 +25,7 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { TreeNode } from '@/stores/notes.store';
-import { useNotesStore, notesActions, notesComputed } from '@/stores/notes.store';
+import { useNotesStore, notesActions, notesSelectors } from '@/stores/notes.store';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,7 +49,7 @@ export function NotesSidebar({ spaceId }: NotesSidebarProps) {
   const snap = useNotesStore();
 
   const tree = useMemo(
-    () => notesComputed.buildTree(spaceId),
+    () => notesSelectors.buildTree(spaceId),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [spaceId, snap.notes, snap.folders]
   );
@@ -60,7 +60,7 @@ export function NotesSidebar({ spaceId }: NotesSidebarProps) {
   );
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const allTags = useMemo(() => notesComputed.getAllTags(), [snap.notes]);
+  const allTags = useMemo(() => notesSelectors.getAllTags(), [snap.notes]);
 
   const handleNewNote = () => {
     setIsCreatingNote(true);
@@ -349,9 +349,21 @@ function TreeNodeComponent({ node, level }: TreeNodeComponentProps) {
         <span className="flex-1 truncate">{displayName}</span>
 
         {/* Indicators */}
-        {isDefault && <Star size={12} className="text-amber-500 shrink-0" title="Default note" />}
-        {isSurfaced && <Eye size={12} className="text-blue-500 shrink-0" title="Surfaced" />}
-        {isPinned && <Pin size={12} className="text-primary shrink-0" title="Pinned" />}
+        {isDefault && (
+          <span title="Default note">
+            <Star size={12} className="text-amber-500 shrink-0" />
+          </span>
+        )}
+        {isSurfaced && (
+          <span title="Surfaced">
+            <Eye size={12} className="text-blue-500 shrink-0" />
+          </span>
+        )}
+        {isPinned && (
+          <span title="Pinned">
+            <Pin size={12} className="text-primary shrink-0" />
+          </span>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -431,8 +443,16 @@ function NoteItem({ noteId }: { noteId: string }) {
     >
       <FileText size={14} className="text-muted-foreground" />
       <span className="flex-1 truncate">{note.name}</span>
-      {note.isDefault && <Star size={12} className="text-amber-500 shrink-0" title="Default note" />}
-      {note.isSurfaced && <Eye size={12} className="text-blue-500 shrink-0" title="Surfaced" />}
+      {note.isDefault && (
+        <span title="Default note">
+          <Star size={12} className="text-amber-500 shrink-0" />
+        </span>
+      )}
+      {note.isSurfaced && (
+        <span title="Surfaced">
+          <Eye size={12} className="text-blue-500 shrink-0" />
+        </span>
+      )}
     </div>
   );
 }

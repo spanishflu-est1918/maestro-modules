@@ -6,9 +6,8 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { useSnapshot } from 'valtio';
 import {
-  notesStore,
+  useNotesStore,
   notesActions,
   type NotesGlobalSettings,
   type NotesSpaceSettings,
@@ -44,7 +43,7 @@ export interface NotesSettingsResult {
  * @param spaceId - The space to get settings for
  */
 export function useNotesSettings(spaceId: string): NotesSettingsResult {
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
 
   // Get space settings (with defaults applied)
   const spaceSettings = useMemo(() => {
@@ -111,7 +110,7 @@ export function useNotesSettings(spaceId: string): NotesSettingsResult {
  * Useful for settings panels.
  */
 export function useNotesGlobalSettings() {
-  const snap = useSnapshot(notesStore);
+  const snap = useNotesStore();
 
   const updateGlobalSettings = useCallback((updates: Partial<NotesGlobalSettings>) => {
     notesActions.updateGlobalSettings(updates);
