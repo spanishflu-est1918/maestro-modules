@@ -30,6 +30,7 @@ import PerformanceModule from './performance/PerformanceModule';
 import FavouritesModule from './favourites/FavouritesModule';
 import WorkspaceMcpModule from './workspace-mcp/WorkspaceMcpModule';
 import QuickCaptureModule from './quick-capture/QuickCaptureModule';
+import InboxModule from './inbox/InboxModule';
 
 // MCP bridge cleanup function
 let mcpBridgeCleanup: (() => void) | null = null;
@@ -57,6 +58,7 @@ const MODULE_CLASSES: Record<string, ModuleConstructor> = {
 
 // Core modules that are always loaded (not in settings UI)
 const CORE_MODULES = [
+  { id: 'inbox', name: 'Inbox', icon: 'Inbox', class: InboxModule, description: 'Universal landing zone and transfer system' },
   { id: 'vault', name: 'Vault', icon: 'Archive', class: VaultModule, description: 'Manage archived spaces' },
   { id: 'performance', name: 'Performance', icon: 'Gauge', class: PerformanceModule, description: 'Real-time performance metrics' },
   { id: 'favourites', name: 'Favourites', icon: 'Star', class: FavouritesModule, description: 'Cross-space starred tasks' },
