@@ -35,6 +35,7 @@ export function InboxStatusBarItem() {
       <TooltipTrigger asChild>
         <button
           onClick={handleClick}
+          data-testid="inbox-status-bar-button"
           className={cn(
             'relative p-1.5 rounded-md transition-colors',
             'text-muted-foreground hover:text-foreground hover:bg-accent',
@@ -43,7 +44,10 @@ export function InboxStatusBarItem() {
         >
           <Inbox className="w-4 h-4" />
           {inboxCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-medium bg-primary text-primary-foreground rounded-full">
+            <span
+              data-testid="inbox-count-badge"
+              className="absolute -top-1 -right-1 flex items-center justify-center min-w-4 h-4 px-1 text-[10px] font-medium bg-primary text-primary-foreground rounded-full"
+            >
               {inboxCount > 99 ? '99+' : inboxCount}
             </span>
           )}
