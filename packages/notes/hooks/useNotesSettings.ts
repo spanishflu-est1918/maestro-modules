@@ -49,7 +49,7 @@ export function useNotesSettings(spaceId: string): NotesSettingsResult {
   const spaceSettings = useMemo(() => {
     const perSpace = snap.settings.perSpace[spaceId];
     if (perSpace) {
-      return perSpace as NotesSpaceSettings;
+      return perSpace ;
     }
     // Return defaults based on global settings
     return {
@@ -92,7 +92,7 @@ export function useNotesSettings(spaceId: string): NotesSettingsResult {
   );
 
   return {
-    globalSettings: snap.settings.global as NotesGlobalSettings,
+    globalSettings: snap.settings.global ,
     spaceSettings,
     displayMode,
     showEmbedded,
@@ -117,7 +117,7 @@ export function useNotesGlobalSettings() {
   }, []);
 
   return {
-    settings: snap.settings.global as NotesGlobalSettings,
+    settings: snap.settings.global ,
     update: updateGlobalSettings,
   };
 }

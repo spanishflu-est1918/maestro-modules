@@ -141,7 +141,7 @@ export function SurfacedNoteCard({
         <div className="p-2 min-h-[100px] max-h-[300px] overflow-y-auto">
           <Editor
             key={note.id}
-            editorSerializedState={(note.content || emptyEditorState) as SerializedEditorState}
+            editorSerializedState={(note.content || emptyEditorState)}
             onSerializedChange={handleContentChange}
           />
         </div>

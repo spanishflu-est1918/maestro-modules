@@ -5,7 +5,7 @@
  * Shows all surfaced notes with collapsible sections and reordering support.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Plus, ExternalLink, StickyNote } from 'lucide-react';
 import type { SerializedEditorState } from 'lexical';
 import { Button } from '@/components/ui/button';
@@ -30,16 +30,12 @@ export function NotesEmbedded({ spaceId, onOpenTab }: NotesEmbeddedProps) {
 
   const { showEmbedded, isNoteExpanded, toggleNoteExpanded } = useNotesSettings(spaceId);
 
-  // Track if we've ensured the default note
-  const [initialized, setInitialized] = useState(false);
-
-  // Ensure default note exists on first render
-  useEffect(() => {
-    if (!initialized) {
-      ensureDefaultNote();
-      setInitialized(true);
-    }
-  }, [initialized, ensureDefaultNote]);
+  // Track which space we've initialized (React pattern: adjust state during render)
+  const [initializedSpaceId, setInitializedSpaceId] = useState<string | null>(null);
+  if (spaceId !== initializedSpaceId) {
+    setInitializedSpaceId(spaceId);
+    ensureDefaultNote();
+  }
 
   // Handle content change
   const handleContentChange = useCallback(
