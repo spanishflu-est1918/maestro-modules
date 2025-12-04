@@ -420,6 +420,19 @@ export default class LinearModule extends MaestroModule {
         const updates: Partial<LinearIssue> = {};
         if (args.updates.title) updates.title = args.updates.title;
         if (args.updates.priority !== undefined) updates.priority = args.updates.priority;
+        if (args.updates.stateId) {
+          // Get state details from cached states
+          const connection = linearSelectors.getConnection(args.spaceId);
+          const states = connection ? linearSelectors.getStates(connection.teamId) : [];
+          const state = states.find(s => s.id === args.updates.stateId);
+          if (state) {
+            updates.state = state;
+          }
+        }
+        if (args.updates.assigneeId !== undefined) {
+          // Set assignee by ID (null to unassign)
+          updates.assignee = args.updates.assigneeId ? { id: args.updates.assigneeId, name: '' } : undefined;
+        }
 
         const success = await this.updateIssue(args.spaceId, args.issueId, updates);
 
