@@ -68,8 +68,38 @@ export function useTasksData(spaceId: string): TasksDataResult {
       .filter((t) => t.spaceId === spaceId && !t.archivedAt)
       .sort((a, b) => a.position - b.position);
 
-    // Get hierarchical structure (flattened in display order)
-    const withDepth = workspaceTasksComputed.getFlattenedTasksWithDepth(spaceId);
+    // Build hierarchical structure from the reactive allTasks (not from store directly)
+    // This ensures reactivity when tasks change
+    const spaceTasks = allTasks.filter((t) => t.spaceId === spaceId && !t.archivedAt);
+    const maxDepth = 3;
+
+    const buildTree = (parentId: string | undefined, depth: number): TaskWithDepth[] => {
+      if (depth > maxDepth) return [];
+      return spaceTasks
+        .filter((t) => t.parentId === parentId)
+        .sort((a, b) => a.position - b.position)
+        .map((task) => ({
+          ...task,
+          depth,
+          children: buildTree(task.id, depth + 1),
+        }));
+    };
+
+    const tree = buildTree(undefined, 0);
+
+    // Flatten tree into display order
+    const flatten = (items: TaskWithDepth[]): TaskWithDepth[] => {
+      const result: TaskWithDepth[] = [];
+      for (const item of items) {
+        result.push(item);
+        if (item.children.length > 0) {
+          result.push(...flatten(item.children));
+        }
+      }
+      return result;
+    };
+
+    const withDepth = flatten(tree);
 
     return {
       tasks: filtered,
