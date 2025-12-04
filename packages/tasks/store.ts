@@ -99,7 +99,7 @@ export const tasksSelectors = {
    * 3. todo by position
    * 4. inbox (unsorted, needs triage)
    */
-  getSurfacedTasks(spaceId: string, limit = 5): Task[] {
+  getSurfacedTasks(spaceId: string, limit?: number): Task[] {
     const tasks = this.getTasksForSpace(spaceId);
 
     // Never show done or archived in surfaced view
@@ -135,7 +135,7 @@ export const tasksSelectors = {
       return a.position - b.position;
     });
 
-    return sorted.slice(0, limit);
+    return limit ? sorted.slice(0, limit) : sorted;
   },
 
   /**
