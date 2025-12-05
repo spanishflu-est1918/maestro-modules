@@ -1,92 +1,181 @@
 /**
- * Tasks Embedded View (Unified)
+ * Tasks Embedded View (Linear-Inspired)
  *
- * Compact widget in Space cards showing all active tasks (scrollable).
- *
- * Shows:
- * - All active tasks sorted by priority (drag to reorder)
- * - Checkbox to complete
- * - Priority indicator (emoji)
- * - Count badge: completed/total
- *
- * Actions:
- * - Check/uncheck (toggles done)
- * - Drag to reorder
- * - Quick create (title only, goes to inbox)
+ * A refined, minimal task board widget inspired by Linear's design language.
+ * Features collapsible status groups with drag-and-drop between them.
  */
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import {
   DndContext,
-  closestCenter,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
+  useDroppable,
+  closestCenter,
   type DragEndEvent,
+  type DragStartEvent,
+  type DragOverEvent,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
+import { ChevronRight, Circle, CheckCircle2, Loader2, Archive } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Checkbox } from '@/components/ui/checkbox';
 import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
-import { useEmbeddedTasks } from './hooks';
+import { useKanbanTasks } from './hooks';
 import { tasksActions } from './store';
-import { PRIORITY_CONFIG } from './types';
-import type { Task } from './types';
+import { PRIORITY_CONFIG, TASK_COLUMNS, type TaskStatus, type Task } from './types';
+import { TaskVaultSheet } from './components/TaskVaultSheet';
 import type { ModuleProps } from '@/lib/module-types';
 
 interface TasksEmbeddedProps extends ModuleProps {
   compact?: boolean;
 }
 
+// Status groups to show (excluding archived)
+const EMBEDDED_STATUSES: TaskStatus[] = ['in-progress', 'todo', 'inbox', 'done'];
+
+// Status icons matching Linear's style
+const STATUS_ICONS: Record<TaskStatus, typeof Circle> = {
+  'inbox': Circle,
+  'todo': Circle,
+  'in-progress': Loader2,
+  'done': CheckCircle2,
+  'archived': Archive,
+};
+
+// Status colors matching Linear's palette
+const STATUS_COLORS: Record<TaskStatus, string> = {
+  'in-progress': 'text-yellow-500',
+  'todo': 'text-muted-foreground/60',
+  'inbox': 'text-muted-foreground/40',
+  'done': 'text-violet-400',
+  'archived': 'text-muted-foreground/30',
+};
+
+// Priority bar colors (left edge indicator)
+const PRIORITY_COLORS: Record<string, string> = {
+  urgent: 'bg-red-500',
+  high: 'bg-orange-500',
+  medium: 'bg-yellow-500',
+  low: 'bg-blue-500',
+  none: 'bg-transparent',
+};
+
 export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
+  // Get data first so we can derive initial state
+  const { tasksByColumn, counts, addTask, moveToPosition } = useKanbanTasks(spaceId);
+
   const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [overContainerId, setOverContainerId] = useState<TaskStatus | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [isVaultOpen, setIsVaultOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const {
-    surfacedTasks,
-    taskIds,
-    counts,
-    addTask,
-    toggleComplete,
-    updateTitle,
-    archiveTask,
-  } = useEmbeddedTasks(spaceId);
+  // Expand groups that have tasks, collapse empty ones (lazy initializer)
+  const [expandedGroups, setExpandedGroups] = useState<Record<TaskStatus, boolean>>(() => ({
+    'in-progress': (tasksByColumn['in-progress']?.length ?? 0) > 0,
+    'todo': (tasksByColumn['todo']?.length ?? 0) > 0,
+    'inbox': (tasksByColumn['inbox']?.length ?? 0) > 0,
+    'done': false,
+    'archived': false,
+  }));
 
   // Drag-and-drop sensors
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
+      activationConstraint: { distance: 8 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
 
+  // Find the active task
+  const activeTask = useMemo(() => {
+    if (!activeId) return null;
+    for (const status of EMBEDDED_STATUSES) {
+      const found = tasksByColumn[status]?.find((t) => t.id === activeId);
+      if (found) return found;
+    }
+    return null;
+  }, [activeId, tasksByColumn]);
+
+  // Find which container a task belongs to
+  const findContainer = useCallback((id: string): TaskStatus | null => {
+    // Check if id is a container id
+    if (EMBEDDED_STATUSES.includes(id as TaskStatus)) {
+      return id as TaskStatus;
+    }
+    // Find which container has this task
+    for (const status of EMBEDDED_STATUSES) {
+      const tasks = tasksByColumn[status] || [];
+      if (tasks.some((t) => t.id === id)) {
+        return status;
+      }
+    }
+    return null;
+  }, [tasksByColumn]);
+
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  }, []);
+
+  const handleDragOver = useCallback((event: DragOverEvent) => {
+    const { over } = event;
+    if (!over) {
+      setOverContainerId(null);
+      return;
+    }
+
+    const overId = over.id as string;
+    const container = findContainer(overId);
+    setOverContainerId(container);
+  }, [findContainer]);
+
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event;
-      if (over && active.id !== over.id) {
-        const oldIndex = taskIds.indexOf(active.id as string);
-        const newIndex = taskIds.indexOf(over.id as string);
-        const newOrder = arrayMove(taskIds, oldIndex, newIndex);
-        tasksActions.reorderTasks(spaceId, newOrder);
+      setActiveId(null);
+      setOverContainerId(null);
+
+      if (!over) return;
+
+      const activeTaskId = active.id as string;
+      const overId = over.id as string;
+
+      // Find source and target containers
+      const sourceContainer = findContainer(activeTaskId);
+      const targetContainer = findContainer(overId);
+
+      if (!sourceContainer || !targetContainer) return;
+
+      // Calculate target index
+      let targetIndex = 0;
+      const targetTasks = tasksByColumn[targetContainer] || [];
+
+      if (overId === targetContainer) {
+        // Dropped on container itself - add to end
+        targetIndex = targetTasks.length;
+      } else {
+        // Dropped on a task - insert at that position
+        targetIndex = targetTasks.findIndex((t) => t.id === overId);
+        if (targetIndex === -1) targetIndex = targetTasks.length;
       }
+
+      // Move the task
+      moveToPosition(activeTaskId, targetContainer, targetIndex);
     },
-    [taskIds, spaceId]
+    [tasksByColumn, moveToPosition, findContainer]
   );
 
   const handleAddTask = useCallback(
@@ -94,12 +183,15 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
       e.preventDefault();
       e.stopPropagation();
       if (newTaskTitle.trim()) {
-        addTask(newTaskTitle.trim());
+        addTask(newTaskTitle.trim(), 'todo');
         setNewTaskTitle('');
         inputRef.current?.focus();
+        if (!expandedGroups.todo) {
+          setExpandedGroups((prev) => ({ ...prev, todo: true }));
+        }
       }
     },
-    [newTaskTitle, addTask]
+    [newTaskTitle, addTask, expandedGroups.todo]
   );
 
   const handleInputKeyDown = useCallback(
@@ -107,129 +199,240 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
       e.stopPropagation();
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (newTaskTitle.trim()) {
-          addTask(newTaskTitle.trim());
-          setNewTaskTitle('');
-        }
+        handleAddTask(e as unknown as React.FormEvent);
       }
     },
-    [newTaskTitle, addTask]
+    [handleAddTask]
   );
 
-  const startEditing = useCallback((task: Task) => {
-    setEditingId(task.id);
-    setEditValue(task.title);
+  const toggleGroup = useCallback((status: TaskStatus) => {
+    setExpandedGroups((prev) => ({ ...prev, [status]: !prev[status] }));
   }, []);
 
-  const saveEdit = useCallback(() => {
-    if (editingId && editValue.trim()) {
-      updateTitle(editingId, editValue.trim());
-    }
-    setEditingId(null);
-    setEditValue('');
-  }, [editingId, editValue, updateTitle]);
-
-  const handleEditKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      e.stopPropagation();
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        saveEdit();
-      } else if (e.key === 'Escape') {
-        setEditingId(null);
-        setEditValue('');
-      }
-    },
-    [saveEdit]
-  );
+  const openTaskVault = useCallback((taskId: string) => {
+    setSelectedTaskId(taskId);
+    setIsVaultOpen(true);
+  }, []);
 
   return (
-    <CollapsibleWidget label="Tasks" icon="CheckSquare">
-      <div className="flex flex-col h-full" onClick={(e) => e.stopPropagation()}>
-        {/* Header with counts */}
-        <div className="flex items-center justify-between mb-2 px-1">
-          <span className="text-xs text-muted-foreground">
-            {counts.completed}/{counts.total} done
-          </span>
-        </div>
+    <>
+      <CollapsibleWidget label="Tasks" icon="CheckSquare">
+        <div className="flex flex-col h-full -mx-1" onClick={(e) => e.stopPropagation()}>
+          {/* Quick add input - Linear style */}
+          <form onSubmit={handleAddTask} className="mb-2 px-1">
+            <div className="relative group">
+              <input
+                ref={inputRef}
+                data-space-task-input={spaceId}
+                type="text"
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={handleInputKeyDown}
+                placeholder="Create issue..."
+                className={cn(
+                  'w-full bg-transparent rounded-md px-2.5 py-1.5',
+                  'text-xs text-foreground placeholder:text-muted-foreground/40',
+                  'border border-border/30 hover:border-border/50',
+                  'focus:outline-none focus:border-primary/50 focus:bg-muted/20',
+                  'transition-all duration-150'
+                )}
+              />
+              <div className={cn(
+                'absolute right-2 top-1/2 -translate-y-1/2',
+                'text-[9px] text-muted-foreground/30 font-mono',
+                'opacity-0 group-focus-within:opacity-100 transition-opacity'
+              )}>
+                ↵
+              </div>
+            </div>
+          </form>
 
-        {/* Add task input */}
-        <form onSubmit={handleAddTask} className="flex-shrink-0 mb-2">
-          <input
-            ref={inputRef}
-            data-space-task-input={spaceId}
-            type="text"
-            value={newTaskTitle}
-            onChange={(e) => setNewTaskTitle(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={handleInputKeyDown}
-            placeholder="Add a task..."
-            className={cn(
-              'w-full bg-muted/50 border-0 rounded-lg px-3 py-2',
-              'text-xs text-foreground placeholder:text-muted-foreground',
-              'focus:outline-none focus:ring-1 focus:ring-ring',
-              'transition-colors'
-            )}
-          />
-        </form>
+          {/* Status count summary */}
+          <div className="flex items-center gap-2 px-2 mb-1.5 text-[10px] text-muted-foreground/50">
+            <span>{counts.active} open</span>
+            <span className="text-muted-foreground/20">·</span>
+            <span>{counts.completed} done</span>
+          </div>
 
-        {/* Tasks list */}
-        <ScrollArea className="flex-1 min-h-0">
-          {surfacedTasks.length > 0 ? (
+          {/* Stacked status groups - Linear style */}
+          <ScrollArea className="flex-1 min-h-0">
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
               onDragEnd={handleDragEnd}
             >
-              <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
-                <div className="space-y-1 pb-2 pr-2">
-                  {surfacedTasks.map((task) => (
-                    <SortableTaskRow
-                      key={task.id}
-                      task={task}
-                      isEditing={editingId === task.id}
-                      editValue={editValue}
-                      onToggle={() => toggleComplete(task.id)}
-                      onStartEdit={() => startEditing(task)}
-                      onEditChange={setEditValue}
-                      onEditKeyDown={handleEditKeyDown}
-                      onEditBlur={saveEdit}
-                      onArchive={() => archiveTask(task.id)}
+              <div className="space-y-0.5 pb-2">
+                {EMBEDDED_STATUSES.map((status) => {
+                  const tasks = tasksByColumn[status] || [];
+                  const column = TASK_COLUMNS.find((c) => c.id === status);
+                  const isExpanded = expandedGroups[status];
+
+                  // Hide empty groups except todo and in-progress
+                  if (tasks.length === 0 && status !== 'todo' && status !== 'in-progress') {
+                    return null;
+                  }
+
+                  return (
+                    <StatusSection
+                      key={status}
+                      status={status}
+                      title={column?.title || status}
+                      tasks={tasks}
+                      isExpanded={isExpanded}
+                      isDragOver={overContainerId === status && activeId !== null}
+                      onToggle={() => toggleGroup(status)}
+                      onTaskClick={openTaskVault}
                     />
-                  ))}
-                </div>
-              </SortableContext>
+                  );
+                })}
+              </div>
+
+              {/* Drag overlay */}
+              <DragOverlay dropAnimation={null}>
+                {activeTask && (
+                  <div className="opacity-95 scale-[1.02]">
+                    <TaskRow task={activeTask} isDragging />
+                  </div>
+                )}
+              </DragOverlay>
             </DndContext>
-          ) : (
-            <p className="text-xs text-center py-4 text-muted-foreground">
-              No tasks yet
-            </p>
-          )}
-        </ScrollArea>
-      </div>
-    </CollapsibleWidget>
+
+            {/* Empty state */}
+            {counts.total === 0 && (
+              <div className="flex flex-col items-center justify-center py-6 text-center">
+                <Circle className="w-6 h-6 text-muted-foreground/20 mb-1.5" strokeWidth={1} />
+                <p className="text-[10px] text-muted-foreground/40">No issues</p>
+              </div>
+            )}
+          </ScrollArea>
+        </div>
+      </CollapsibleWidget>
+
+      {/* Task detail vault sheet */}
+      <TaskVaultSheet
+        taskId={selectedTaskId}
+        open={isVaultOpen}
+        onOpenChange={setIsVaultOpen}
+      />
+    </>
   );
 }
 
 // ============================================================================
-// Sortable Task Row Component
+// Status Section (Droppable container)
 // ============================================================================
 
-interface TaskRowProps {
-  task: Task;
-  isEditing: boolean;
-  editValue: string;
+interface StatusSectionProps {
+  status: TaskStatus;
+  title: string;
+  tasks: Task[];
+  isExpanded: boolean;
+  isDragOver: boolean;
   onToggle: () => void;
-  onStartEdit: () => void;
-  onEditChange: (value: string) => void;
-  onEditKeyDown: (e: React.KeyboardEvent) => void;
-  onEditBlur: () => void;
-  onArchive: () => void;
-  dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
-  isDragging?: boolean;
+  onTaskClick: (taskId: string) => void;
 }
 
-function SortableTaskRow(props: Omit<TaskRowProps, 'dragHandleProps' | 'isDragging'>) {
+function StatusSection({
+  status,
+  title,
+  tasks,
+  isExpanded,
+  isDragOver,
+  onToggle,
+  onTaskClick,
+}: StatusSectionProps) {
+  // Make the entire section a droppable target
+  const { setNodeRef, isOver } = useDroppable({
+    id: status,
+  });
+
+  const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks]);
+  const isDropTarget = isDragOver || isOver;
+
+  const StatusIcon = STATUS_ICONS[status];
+  const statusColor = STATUS_COLORS[status];
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(
+        'rounded-md overflow-hidden transition-all duration-150',
+        isDropTarget && 'bg-primary/5 ring-1 ring-primary/20'
+      )}
+    >
+      {/* Section header */}
+      <button
+        onClick={onToggle}
+        className={cn(
+          'w-full flex items-center gap-1.5 px-2 py-1',
+          'hover:bg-muted/30 transition-colors duration-100',
+          'group'
+        )}
+      >
+        <ChevronRight
+          className={cn(
+            'w-3 h-3 text-muted-foreground/40 transition-transform duration-150',
+            isExpanded && 'rotate-90'
+          )}
+        />
+        <StatusIcon
+          className={cn('w-3 h-3', statusColor)}
+          strokeWidth={status === 'in-progress' ? 2.5 : 2}
+        />
+        <span className="text-[11px] font-medium text-foreground/80 flex-1 text-left">
+          {title}
+        </span>
+        <span className={cn(
+          'text-[10px] tabular-nums',
+          tasks.length > 0 ? 'text-muted-foreground/50' : 'text-muted-foreground/30'
+        )}>
+          {tasks.length}
+        </span>
+      </button>
+
+      {/* Task list */}
+      {isExpanded && (
+        <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
+          <div className="pl-5 pr-1 pb-1">
+            {tasks.length > 0 ? (
+              <div className="space-y-px">
+                {tasks.map((task) => (
+                  <SortableTaskRow
+                    key={task.id}
+                    task={task}
+                    onClick={() => onTaskClick(task.id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className={cn(
+                'py-2 text-center text-[9px] text-muted-foreground/30',
+                'border border-dashed border-border/20 rounded mx-1',
+                isDropTarget && 'border-primary/30 bg-primary/5 text-primary/50'
+              )}>
+                {isDropTarget ? 'Drop here' : 'Empty'}
+              </div>
+            )}
+          </div>
+        </SortableContext>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// Sortable Task Row
+// ============================================================================
+
+interface SortableTaskRowProps {
+  task: Task;
+  onClick: () => void;
+}
+
+function SortableTaskRow({ task, onClick }: SortableTaskRowProps) {
   const {
     attributes,
     listeners,
@@ -237,135 +440,122 @@ function SortableTaskRow(props: Omit<TaskRowProps, 'dragHandleProps' | 'isDraggi
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: props.task.id });
+  } = useSortable({ id: task.id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
 
+  if (isDragging) {
+    return (
+      <div ref={setNodeRef} style={style} className="opacity-30">
+        <TaskRow task={task} isPlaceholder onClick={onClick} />
+      </div>
+    );
+  }
+
   return (
-    <div ref={setNodeRef} style={style} {...attributes}>
-      <TaskRow
-        {...props}
-        dragHandleProps={listeners}
-        isDragging={isDragging}
-      />
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      <TaskRow task={task} onClick={onClick} />
     </div>
   );
 }
 
-function TaskRow({
-  task,
-  isEditing,
-  editValue,
-  onToggle,
-  onStartEdit,
-  onEditChange,
-  onEditKeyDown,
-  onEditBlur,
-  onArchive,
-  dragHandleProps,
-  isDragging,
-}: TaskRowProps) {
+// ============================================================================
+// Task Row (Compact Linear-style)
+// ============================================================================
+
+interface TaskRowProps {
+  task: Task;
+  onClick?: () => void;
+  isDragging?: boolean;
+  isPlaceholder?: boolean;
+}
+
+function TaskRow({ task, onClick, isDragging, isPlaceholder }: TaskRowProps) {
   const isCompleted = task.status === 'done';
-  const priorityConfig = PRIORITY_CONFIG[task.priority];
+  const priorityColor = PRIORITY_COLORS[task.priority];
+  const hasHighPriority = task.priority === 'urgent' || task.priority === 'high';
+
+  const handleToggleComplete = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    tasksActions.toggleComplete(task.id);
+  }, [task.id]);
+
+  const StatusIcon = STATUS_ICONS[task.status];
+  const statusColor = STATUS_COLORS[task.status];
 
   return (
     <div
-      data-testid="task-row"
+      onClick={onClick}
       className={cn(
-        'group flex items-center gap-2 py-1.5 rounded-md',
-        'hover:bg-muted/50 transition-colors',
-        isCompleted && 'opacity-60',
-        isDragging && 'opacity-50 bg-muted'
+        'group flex items-center gap-1.5 px-1.5 py-1 rounded cursor-pointer',
+        'hover:bg-muted/30 transition-all duration-100',
+        'relative',
+        isCompleted && 'opacity-40',
+        isDragging && 'bg-background shadow-lg border border-border/50 scale-[1.02]',
+        isPlaceholder && 'border border-dashed border-muted-foreground/20 bg-muted/10'
       )}
     >
-      {/* Drag handle */}
-      <div
-        data-testid="drag-handle"
-        className="cursor-grab opacity-0 group-hover:opacity-100 transition-opacity touch-none"
-        {...dragHandleProps}
-      >
-        <GripVertical className="w-3 h-3 text-muted-foreground" />
-      </div>
-
-      {/* Checkbox - subtle styling */}
-      <Checkbox
-        checked={isCompleted}
-        onCheckedChange={onToggle}
-        className="h-3.5 w-3.5 flex-shrink-0 border-muted-foreground/40 data-[state=checked]:bg-muted-foreground/60 data-[state=checked]:border-muted-foreground/60"
-      />
-
-      {/* Priority indicator */}
-      {priorityConfig.emoji && (
-        <span className="text-xs flex-shrink-0" title={priorityConfig.label}>
-          {priorityConfig.emoji}
-        </span>
+      {/* Priority bar - left edge indicator */}
+      {hasHighPriority && (
+        <div className={cn(
+          'absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-2.5 rounded-full',
+          priorityColor
+        )} />
       )}
 
-      {/* Title */}
-      {isEditing ? (
-        <input
-          type="text"
-          value={editValue}
-          onChange={(e) => onEditChange(e.target.value)}
-          onKeyDown={onEditKeyDown}
-          onBlur={onEditBlur}
-          onClick={(e) => e.stopPropagation()}
-          autoFocus
-          className={cn(
-            'flex-1 bg-transparent border-0 px-0 py-0',
-            'text-xs text-foreground',
-            'focus:outline-none focus:ring-0'
-          )}
-        />
-      ) : (
-        <span
-          className={cn(
-            'flex-1 text-xs truncate cursor-pointer',
-            isCompleted && 'line-through'
-          )}
-          onClick={onStartEdit}
-        >
-          {task.title}
-        </span>
-      )}
-
-      {/* Status badge for in-progress */}
-      {task.status === 'in-progress' && (
-        <span className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary rounded">
-          Active
-        </span>
-      )}
-
-      {/* Delete button (on hover) */}
+      {/* Status circle - clickable to toggle */}
       <button
-        className={cn(
-          'opacity-0 group-hover:opacity-100 transition-opacity',
-          'p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive'
-        )}
-        onClick={(e) => {
-          e.stopPropagation();
-          onArchive();
-        }}
-        title="Archive task"
+        onClick={handleToggleComplete}
+        className="flex-shrink-0 hover:opacity-70 transition-opacity"
       >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 6h18" />
-          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-        </svg>
+        <StatusIcon
+          className={cn('w-3 h-3', statusColor)}
+          strokeWidth={task.status === 'in-progress' ? 2.5 : 1.5}
+        />
       </button>
+
+      {/* Priority emoji for medium/low */}
+      {task.priority !== 'none' && task.priority !== 'urgent' && task.priority !== 'high' && (
+        <span className="text-[9px] flex-shrink-0 opacity-50">
+          {PRIORITY_CONFIG[task.priority].emoji}
+        </span>
+      )}
+
+      {/* Title - smaller for hierarchy */}
+      <span
+        className={cn(
+          'flex-1 text-[11px] truncate',
+          isCompleted ? 'text-muted-foreground line-through' : 'text-foreground/80'
+        )}
+      >
+        {task.title}
+      </span>
+
+      {/* Labels as dots */}
+      {task.labels.length > 0 && (
+        <div className="flex items-center gap-0.5 flex-shrink-0">
+          {task.labels.slice(0, 2).map((label) => (
+            <span
+              key={label}
+              className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30"
+              title={label}
+            />
+          ))}
+          {task.labels.length > 2 && (
+            <span className="text-[8px] text-muted-foreground/30">
+              +{task.labels.length - 2}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Favourite star */}
+      {task.isFavourited && (
+        <span className="text-yellow-500/70 text-[9px] flex-shrink-0">★</span>
+      )}
     </div>
   );
 }

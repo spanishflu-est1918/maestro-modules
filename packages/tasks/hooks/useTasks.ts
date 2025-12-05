@@ -229,6 +229,7 @@ export interface UseTaskDetailResult {
   removeLabel: (label: string) => void;
   archiveTask: () => void;
   deleteTask: () => void;
+  toggleFavourite: () => void;
 }
 
 /**
@@ -290,6 +291,10 @@ export function useTaskDetail(taskId: string | null): UseTaskDetailResult {
     if (taskId) tasksActions.deleteTask(taskId);
   }, [taskId]);
 
+  const toggleFavourite = useCallback(() => {
+    if (taskId) tasksActions.toggleFavourite(taskId);
+  }, [taskId]);
+
   return {
     task,
     updateTask,
@@ -299,5 +304,6 @@ export function useTaskDetail(taskId: string | null): UseTaskDetailResult {
     removeLabel,
     archiveTask,
     deleteTask,
+    toggleFavourite,
   };
 }
