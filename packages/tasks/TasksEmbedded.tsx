@@ -382,7 +382,7 @@ function StatusSection({
           className={cn('w-3 h-3', statusColor)}
           strokeWidth={status === 'in-progress' ? 2.5 : 2}
         />
-        <span className="text-[11px] font-medium text-foreground/80 flex-1 text-left">
+        <span className="text-[11px] font-semibold text-foreground flex-1 text-left">
           {title}
         </span>
         <span className={cn(
