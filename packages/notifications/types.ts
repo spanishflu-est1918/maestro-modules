@@ -2,6 +2,18 @@
  * Notifications Module Types
  */
 
+export interface NotificationPreferences {
+  onComplete: boolean;
+  onError: boolean;
+  onNeedsInput: boolean;
+}
+
+export const DEFAULT_PREFERENCES: NotificationPreferences = {
+  onComplete: true,
+  onError: true,
+  onNeedsInput: true,
+};
+
 export interface PushSubscription {
   endpoint: string;
   keys: {
@@ -15,6 +27,7 @@ export interface StoredSubscription extends PushSubscription {
   deviceId: string;
   createdAt: string;
   lastUsedAt: string;
+  preferences: NotificationPreferences;
 }
 
 export interface NotificationPayload {

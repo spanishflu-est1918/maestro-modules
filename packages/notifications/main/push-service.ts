@@ -13,7 +13,9 @@ import type {
   StoredSubscription,
   NotificationPayload,
   NotificationEvent,
+  NotificationPreferences,
 } from '../types';
+import { DEFAULT_PREFERENCES } from '../types';
 
 // VAPID keys file location (generated on first run, stored in userData)
 const VAPID_KEYS_FILE = 'vapid-keys.json';
@@ -116,7 +118,8 @@ function saveSubscriptions(): void {
  */
 export function addSubscription(
   deviceId: string,
-  subscription: { endpoint: string; keys: { p256dh: string; auth: string } }
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+  preferences: Partial<NotificationPreferences> = {}
 ): StoredSubscription {
   // Use endpoint as unique ID (hashed for readability)
   const id = Buffer.from(subscription.endpoint).toString('base64').slice(0, 32);
@@ -128,6 +131,7 @@ export function addSubscription(
     keys: subscription.keys,
     createdAt: new Date().toISOString(),
     lastUsedAt: new Date().toISOString(),
+    preferences: { ...DEFAULT_PREFERENCES, ...preferences },
   };
 
   subscriptions.set(id, stored);
@@ -135,6 +139,30 @@ export function addSubscription(
 
   console.debug(`[PushService] Added subscription for device: ${deviceId}`);
   return stored;
+}
+
+/**
+ * Update subscription preferences
+ */
+export function updateSubscriptionPreferences(
+  id: string,
+  preferences: Partial<NotificationPreferences>
+): StoredSubscription | null {
+  const sub = subscriptions.get(id);
+  if (!sub) return null;
+
+  sub.preferences = { ...sub.preferences, ...preferences };
+  saveSubscriptions();
+
+  console.debug(`[PushService] Updated preferences for subscription: ${id}`);
+  return sub;
+}
+
+/**
+ * Get a subscription by ID
+ */
+export function getSubscription(id: string): StoredSubscription | undefined {
+  return subscriptions.get(id);
 }
 
 /**
@@ -197,7 +225,29 @@ export async function sendPushNotification(
 }
 
 /**
- * Send notification for agent events
+ * Check if a subscription should receive a notification based on preferences
+ */
+function shouldNotify(
+  sub: StoredSubscription,
+  type: NotificationEvent['type']
+): boolean {
+  const prefs = sub.preferences;
+  switch (type) {
+    case 'agent:completed':
+      return prefs.onComplete;
+    case 'agent:error':
+      return prefs.onError;
+    case 'agent:needs_input':
+      return prefs.onNeedsInput;
+    case 'agent:started':
+      return true; // Always notify on start (or we could add a pref for this)
+    default:
+      return false;
+  }
+}
+
+/**
+ * Send notification for agent events (respects per-subscription preferences)
  */
 export async function notifyAgentEvent(
   event: NotificationEvent
@@ -248,8 +298,37 @@ export async function notifyAgentEvent(
       return;
   }
 
-  const result = await sendPushNotification(payload);
+  // Send to subscriptions that have this notification type enabled
+  const results = { success: 0, failed: 0, skipped: 0 };
+  const payloadString = JSON.stringify(payload);
+
+  for (const [id, sub] of subscriptions) {
+    if (!shouldNotify(sub, type)) {
+      results.skipped++;
+      continue;
+    }
+
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: sub.keys },
+        payloadString
+      );
+      sub.lastUsedAt = new Date().toISOString();
+      results.success++;
+    } catch (err) {
+      console.error(`[PushService] Failed to send to ${id}:`, err);
+      results.failed++;
+
+      const statusCode = (err as { statusCode?: number }).statusCode;
+      if (statusCode === 410 || statusCode === 404) {
+        console.debug(`[PushService] Removing expired subscription: ${id}`);
+        subscriptions.delete(id);
+      }
+    }
+  }
+
+  saveSubscriptions();
   console.debug(
-    `[PushService] Sent ${type}: ${result.success} success, ${result.failed} failed`
+    `[PushService] ${type}: ${results.success} sent, ${results.skipped} skipped, ${results.failed} failed`
   );
 }

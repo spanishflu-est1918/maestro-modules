@@ -8,7 +8,11 @@ import { app, utilityProcess, Notification } from 'electron';
 import { ProcessScanner } from './process-scanner';
 import { AgentRegistry } from './registry';
 import { CursorWatcher } from './cursor-watcher';
-import { notifyNeedsInput } from '@/services/remote-server/notifications';
+import {
+  notifyNeedsInput,
+  notifyAgentComplete,
+  notifyAgentError,
+} from '@/services/remote-server/notifications';
 
 // Agent type display names for notifications
 const AGENT_TYPE_NAMES: Record<string, string> = {
@@ -83,20 +87,16 @@ export class AgentMonitorService extends EventEmitter {
   }
 
   private setupRegistryEventForwarding(): void {
-    // Forward registry events to renderer
     this.registry.on('session:created', (session) => {
-      this.emit('session:created', session);
-      this.sendToRenderer('agent-monitor:session-created', session);
+      this.handleSessionCreated(session);
     });
 
     this.registry.on('session:updated', (session) => {
-      this.emit('session:updated', session);
-      this.sendToRenderer('agent-monitor:session-updated', session);
+      this.handleSessionUpdated(session);
     });
 
     this.registry.on('session:ended', (session) => {
-      this.emit('session:ended', session);
-      this.sendToRenderer('agent-monitor:session-ended', session);
+      this.handleSessionEnded(session);
 
       // Clean up processSessionMap to prevent memory leak
       for (const [pid, sessionId] of this.processSessionMap.entries()) {
@@ -105,9 +105,6 @@ export class AgentMonitorService extends EventEmitter {
           break;
         }
       }
-
-      // Clean up previousSessionStatus to prevent memory leak
-      this.previousSessionStatus.delete(session.id);
     });
   }
 
@@ -116,40 +113,18 @@ export class AgentMonitorService extends EventEmitter {
    */
   private setupCursorWatcherEventForwarding(): void {
     this.cursorWatcher.on('session:created', (session) => {
-      // Import into registry for unified storage
       this.registry.importSession(session);
-      this.emit('session:created', session);
-      this.sendToRenderer('agent-monitor:session-created', session);
+      this.handleSessionCreated(session);
     });
 
     this.cursorWatcher.on('session:updated', (session) => {
-      const previousStatus = this.previousSessionStatus.get(session.id);
-
-      // Check if status changed to needs_input
-      if (session.status === 'needs_input' && previousStatus !== 'needs_input') {
-        this.showNeedsInputNotification(session);
-        // Ntfy + Web Push notification
-        const projectName = session.projectPath.split('/').pop() || 'Unknown Project';
-        void notifyNeedsInput(
-          AGENT_TYPE_NAMES[session.agentType] || session.agentType || 'Unknown',
-          projectName,
-          session.id
-        );
-      }
-
-      // Update previous status
-      this.previousSessionStatus.set(session.id, session.status);
-
       this.registry.importSession(session);
-      this.emit('session:updated', session);
-      this.sendToRenderer('agent-monitor:session-updated', session);
+      this.handleSessionUpdated(session);
     });
 
     this.cursorWatcher.on('session:ended', (session) => {
       this.registry.importSession(session);
-      this.emit('session:ended', session);
-      this.sendToRenderer('agent-monitor:session-ended', session);
-      this.previousSessionStatus.delete(session.id);
+      this.handleSessionEnded(session);
     });
 
     this.cursorWatcher.on('error', ({ error, context }) => {
@@ -158,9 +133,56 @@ export class AgentMonitorService extends EventEmitter {
     });
   }
 
+  // --- Common session event handlers ---
+
+  private handleSessionCreated(session: AgentSession): void {
+    this.emit('session:created', session);
+    this.sendToRenderer('agent-monitor:session-created', session);
+  }
+
+  private handleSessionUpdated(session: AgentSession): void {
+    const previousStatus = this.previousSessionStatus.get(session.id);
+
+    // Check if status changed to needs_input
+    if (session.status === 'needs_input' && previousStatus !== 'needs_input') {
+      this.showNeedsInputNotification(session);
+      const projectName = session.projectPath?.split('/').pop() || 'Unknown Project';
+      void notifyNeedsInput(
+        AGENT_TYPE_NAMES[session.agentType] || session.agentType || 'Unknown',
+        projectName,
+        session.id
+      );
+    }
+
+    this.previousSessionStatus.set(session.id, session.status);
+    this.emit('session:updated', session);
+    this.sendToRenderer('agent-monitor:session-updated', session);
+  }
+
+  private handleSessionEnded(session: AgentSession): void {
+    this.emit('session:ended', session);
+    this.sendToRenderer('agent-monitor:session-ended', session);
+    this.sendSessionEndNotification(session);
+    this.previousSessionStatus.delete(session.id);
+  }
+
   private sendToRenderer(channel: string, data: unknown): void {
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
       this.mainWindow.webContents.send(channel, data);
+    }
+  }
+
+  /**
+   * Send push notification when session ends (completion or error)
+   */
+  private sendSessionEndNotification(session: AgentSession): void {
+    const agentName = AGENT_TYPE_NAMES[session.agentType] || session.agentType || 'Agent';
+    const projectName = session.projectPath?.split('/').pop() || 'Unknown Project';
+
+    if (session.endReason === 'completed') {
+      void notifyAgentComplete(agentName, projectName, session.id);
+    } else if (session.endReason === 'crashed' || session.endReason === 'timeout') {
+      void notifyAgentError(agentName, `Session ${session.endReason}`, session.id);
     }
   }
 
