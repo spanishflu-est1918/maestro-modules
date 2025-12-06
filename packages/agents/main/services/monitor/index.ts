@@ -128,11 +128,12 @@ export class AgentMonitorService extends EventEmitter {
       // Check if status changed to needs_input
       if (session.status === 'needs_input' && previousStatus !== 'needs_input') {
         this.showNeedsInputNotification(session);
-        // Ntfy notification
+        // Ntfy + Web Push notification
         const projectName = session.projectPath.split('/').pop() || 'Unknown Project';
         void notifyNeedsInput(
           AGENT_TYPE_NAMES[session.agentType] || session.agentType || 'Unknown',
-          projectName
+          projectName,
+          session.id
         );
       }
 
