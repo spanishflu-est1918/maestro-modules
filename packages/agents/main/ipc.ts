@@ -13,6 +13,8 @@ import { resolve, normalize } from 'path';
 import { getAgentMonitorService } from './services/monitor';
 import { agentPtyService } from './services/pty.service';
 import { gitWorktreeService } from './services/git-worktree.service';
+import { terminalBuffer } from './services/terminal-buffer';
+import { summarizeAgentStatus } from './services/status-summarizer';
 import { wsManager } from '@/services/remote-server/websocket/handler';
 import {
   AGENT_CHANNELS,
@@ -260,6 +262,37 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
     await ensureServiceStarted();
     const validatedSessionId = validateSessionId(sessionId);
     return service.getSessionActivities?.(validatedSessionId) ?? [];
+  });
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // SUMMARY HANDLERS
+  // ──────────────────────────────────────────────────────────────────────────
+
+  ipcMain.handle(AGENT_CHANNELS.REQUEST_SUMMARY, async (_, { sessionId }: { sessionId: string }) => {
+    const validatedSessionId = validateSessionId(sessionId);
+    const buffer = terminalBuffer.getBuffer(validatedSessionId);
+
+    if (!buffer || buffer.trim().length < 50) {
+      return; // Not enough content to summarize
+    }
+
+    const result = await summarizeAgentStatus(buffer);
+
+    // Update session
+    service.updateSession(validatedSessionId, {
+      lastSummary: result.summary,
+      lastSummaryAt: new Date().toISOString(),
+      summaryStatus: result.status,
+    });
+
+    // Send to renderer
+    const window = getMainWindow();
+    window?.webContents.send(AGENT_CHANNELS.SUMMARY_UPDATED, {
+      sessionId: validatedSessionId,
+      summary: result.summary,
+      status: result.status,
+      model: result.model,
+    });
   });
 }
 

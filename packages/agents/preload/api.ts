@@ -126,6 +126,32 @@ export function exposeAgentMonitorApi(): void {
       return () => ipcRenderer.removeListener(AGENT_CHANNELS.SESSION_ENDED, handler);
     },
 
+    // LLM-powered status summary updates
+    onSummaryUpdated: (
+      callback: (data: {
+        sessionId: string;
+        summary: string;
+        status: 'active' | 'waiting' | 'idle' | 'error';
+        model?: string;
+      }) => void
+    ) => {
+      const handler = (
+        _: IpcRendererEvent,
+        data: {
+          sessionId: string;
+          summary: string;
+          status: 'active' | 'waiting' | 'idle' | 'error';
+          model?: string;
+        }
+      ) => callback(data);
+      ipcRenderer.on(AGENT_CHANNELS.SUMMARY_UPDATED, handler);
+      return () => ipcRenderer.removeListener(AGENT_CHANNELS.SUMMARY_UPDATED, handler);
+    },
+
+    // Request a summary refresh for a session
+    requestSummary: (sessionId: string): Promise<void> =>
+      ipcRenderer.invoke(AGENT_CHANNELS.REQUEST_SUMMARY, { sessionId }) as Promise<void>,
+
     // Activity streaming (parsed conversation events)
     onActivity: (callback: (activity: AgentActivity) => void) => {
       const handler = (_: IpcRendererEvent, activity: AgentActivity) => callback(activity);

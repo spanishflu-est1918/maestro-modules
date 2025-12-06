@@ -4,6 +4,8 @@ import stripAnsi from 'strip-ansi';
 import os from 'os';
 import { terminalBridge } from '@/services/remote-server/terminal/bridge';
 import { getAgentMonitorService } from './monitor';
+import { terminalBuffer } from './terminal-buffer';
+import { summarizeAgentStatus } from './status-summarizer';
 import type { AgentType } from '../../shared/types';
 
 /**
@@ -88,6 +90,49 @@ interface ActivePtySession {
  */
 export class AgentPtyService {
   private sessions = new Map<string, ActivePtySession>();
+  private mainWindow: BrowserWindow | null = null;
+
+  constructor() {
+    // Set up summarizer callback
+    terminalBuffer.setSummaryCallback((sessionId, buffer) => {
+      void this.handleSummaryRequest(sessionId, buffer);
+    });
+  }
+
+  /**
+   * Set the main window for sending summary updates
+   */
+  setMainWindow(window: BrowserWindow): void {
+    this.mainWindow = window;
+  }
+
+  /**
+   * Handle summary request from terminal buffer
+   */
+  private async handleSummaryRequest(sessionId: string, buffer: string): Promise<void> {
+    try {
+      const result = await summarizeAgentStatus(buffer);
+
+      // Update session in registry
+      getAgentMonitorService().updateSession(sessionId, {
+        lastSummary: result.summary,
+        lastSummaryAt: new Date().toISOString(),
+        summaryStatus: result.status,
+      });
+
+      // Send update to renderer
+      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+        this.mainWindow.webContents.send('agent:summary-updated', {
+          sessionId,
+          summary: result.summary,
+          status: result.status,
+          model: result.model,
+        });
+      }
+    } catch (err) {
+      console.debug('[AgentPtyService] Summary failed:', err);
+    }
+  }
 
   async startSession({
     sessionId,
@@ -150,6 +195,9 @@ export class AgentPtyService {
         window.webContents.send('agent:pty-data', { sessionId, data });
       }
 
+      // Append to terminal buffer for LLM summarization
+      terminalBuffer.append(sessionId, data);
+
       // Also parse for status detection
       const cleanText = stripAnsi(data);
       const detectedStatus = this.detectStatus(cleanText, currentStatus);
@@ -163,6 +211,9 @@ export class AgentPtyService {
     // Handle exit
     ptyProcess.onExit(({ exitCode }) => {
       console.debug('[AgentPtyService] PTY exited:', exitCode);
+
+      // Clean up terminal buffer
+      terminalBuffer.clear(sessionId);
 
       if (exitCode === 0) {
         this.emitStatus(window, sessionId, 'completed');
@@ -216,6 +267,7 @@ export class AgentPtyService {
       console.debug('[AgentPtyService] Killing PTY:', sessionId);
       session.pty.kill();
       this.sessions.delete(sessionId);
+      terminalBuffer.clear(sessionId);
     }
   }
 

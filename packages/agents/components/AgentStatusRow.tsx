@@ -1,132 +1,190 @@
-import { useMemo, useCallback } from 'react';
-import { FolderGit2, Loader2, Monitor, Smartphone } from 'lucide-react';
+import { useMemo, useCallback, useEffect, useState } from 'react';
+import { FolderGit2, Monitor, Smartphone } from 'lucide-react';
 import { useAgentSessionsWithLoading } from '../hooks/useAgentSessions';
 import { windowsActions } from '@/stores/windows.store';
 import { useSpacesStore } from '@/stores/spaces.store';
-import { AgentTypeIcon, AGENT_TYPE_COLORS } from '../agent-icons';
 import type { AgentSession } from '../shared/types';
 import type { SpaceWidgetProps } from '@/lib/maestro-sdk';
 import { cn } from '@/lib/utils';
 
+// Agent type labels
+const AGENT_LABELS: Record<string, string> = {
+  'claude-code': 'Claude',
+  claude: 'Claude',
+  codex: 'Codex',
+  gemini: 'Gemini',
+  cursor: 'Cursor',
+};
+
+// Status indicator colors
+const STATUS_COLORS = {
+  active: 'bg-emerald-500',
+  waiting: 'bg-amber-500',
+  idle: 'bg-zinc-500',
+  error: 'bg-red-500',
+  needs_input: 'bg-amber-500',
+} as const;
+
+interface SummaryUpdate {
+  sessionId: string;
+  summary: string;
+  status: 'active' | 'waiting' | 'idle' | 'error';
+}
+
 export function AgentStatusRow({ spaceId }: SpaceWidgetProps) {
   const { spaces } = useSpacesStore();
   const space = spaces[spaceId];
-  const { sessions, isLoading, isInitialized } = useAgentSessionsWithLoading(spaceId);
+  const { sessions, isInitialized } = useAgentSessionsWithLoading(spaceId);
 
-  // Calculate session stats - must be before any early returns
-  const { active, idle, needsInput } = useMemo(() => {
+  // Track live summary updates from LLM
+  const [summaries, setSummaries] = useState<Record<string, SummaryUpdate>>({});
+
+  // Subscribe to summary updates
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.agentMonitor) return;
+
+    const unsubscribe = window.agentMonitor.onSummaryUpdated?.((data: SummaryUpdate) => {
+      setSummaries((prev) => ({
+        ...prev,
+        [data.sessionId]: data,
+      }));
+    });
+
+    return () => unsubscribe?.();
+  }, []);
+
+  const { active, needsInput } = useMemo(() => {
     return {
       active: sessions.filter((s) => s.status === 'active'),
-      idle: sessions.filter((s) => s.status === 'idle'),
       needsInput: sessions.filter((s) => s.status === 'needs_input'),
     };
   }, [sessions]);
 
-  // Jump to terminal tab for this agent - must be before any early returns
   const handleJumpToTerminal = useCallback((session: AgentSession) => {
     if (session.terminalTabId) {
       windowsActions.openWindow(session.terminalTabId, 'floating');
     }
   }, []);
 
-  // Don't render if module not loaded yet (prevents hook violations during init)
-  if (!isInitialized) {
+  if (!isInitialized || !space || !space.repo) {
     return null;
   }
 
-  // Don't render if no space or no connected repo
-  if (!space || !space.repo) {
-    return null;
-  }
-
-  // Extract folder name from path
   const folderName = space.repo.path.split('/').pop() || 'repo';
-
-  // Show loading state
-  const showLoading = isLoading;
-
   const hasAgents = sessions.length > 0;
 
   return (
-    <div className="border-t border-white/6">
+    <div className="border-t border-white/[0.04]">
       <div className="px-3 py-2">
-        {/* Connected repo row */}
+        {/* Repo header */}
         <div className="flex items-center gap-2">
-          {/* Repo icon - muted */}
-          <FolderGit2 className="w-3 h-3 text-white/30 flex-shrink-0" />
+          <FolderGit2 className="w-3 h-3 text-white/20 flex-shrink-0" />
+          <span className="text-[11px] font-medium text-white/40 truncate tracking-tight">
+            {folderName}
+          </span>
 
-          {/* Repo name - typography forward */}
-          <span className="text-[11px] font-medium text-white/50 truncate">{folderName}</span>
-
-          {/* Agent status indicators - right aligned */}
-          <div className="flex items-center gap-1.5 ml-auto">
-            {showLoading ? (
-              /* Loading spinner while scanning for agents */
-              <div className="flex items-center gap-1">
-                <Loader2 className="w-3 h-3 text-white/30 animate-spin" />
-                <span className="text-[10px] text-white/30">Scanning...</span>
-              </div>
-            ) : hasAgents ? (
-              /* Agent counts */
-              <div className="flex items-center gap-1.5">
-                {/* Needs input - pulsing red/orange */}
-                {needsInput.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-orange-500 flex-shrink-0 animate-pulse" />
-                    <span className="text-[10px] tabular-nums text-orange-400 font-medium">
-                      {needsInput.length}!
-                    </span>
-                  </div>
-                )}
-                {active.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 flex-shrink-0 animate-pulse-slow" />
-                    <span className="text-[10px] tabular-nums text-green-400/80">{active.length}</span>
-                  </div>
-                )}
-                {idle.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-yellow-500 flex-shrink-0" />
-                    <span className="text-[10px] tabular-nums text-yellow-400/60">{idle.length}</span>
-                  </div>
-                )}
-              </div>
-            ) : null}
-          </div>
+          {/* Status badges */}
+          {hasAgents && (
+            <div className="flex items-center gap-2 ml-auto">
+              {needsInput.length > 0 && (
+                <div className="flex items-center gap-1">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500" />
+                  </span>
+                  <span className="text-[10px] tabular-nums text-amber-400/90 font-medium">
+                    {needsInput.length}
+                  </span>
+                </div>
+              )}
+              {active.length > 0 && (
+                <div className="flex items-center gap-1">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                  </span>
+                  <span className="text-[10px] tabular-nums text-emerald-400/70">
+                    {active.length}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Agent sessions - clickable to jump to terminal */}
+        {/* Agent sessions with LLM summaries */}
         {hasAgents && (
-          <div className="mt-1 pl-5 space-y-0.5">
-            {sessions.map((s) => {
-              const LaunchIcon = s.launchMode === 'mobile' ? Smartphone : Monitor;
-              const canJump = Boolean(s.terminalTabId);
+          <div className="mt-1.5 space-y-0.5">
+            {sessions.map((session) => {
+              const liveUpdate = summaries[session.id];
+              const summary = liveUpdate?.summary || session.lastSummary;
+              const summaryStatus = liveUpdate?.status || session.summaryStatus || 'active';
+              const LaunchIcon = session.launchMode === 'mobile' ? Smartphone : Monitor;
+              const canJump = Boolean(session.terminalTabId);
+              const agentLabel = AGENT_LABELS[session.agentType] || session.agentType;
+
+              // Determine status for styling
+              const isWaiting = session.status === 'needs_input' || summaryStatus === 'waiting';
+              const isError = summaryStatus === 'error';
+              const statusColor = isWaiting
+                ? STATUS_COLORS.waiting
+                : isError
+                  ? STATUS_COLORS.error
+                  : STATUS_COLORS.active;
 
               return (
                 <button
-                  key={s.id}
-                  onClick={() => handleJumpToTerminal(s)}
+                  key={session.id}
+                  onClick={() => handleJumpToTerminal(session)}
                   disabled={!canJump}
                   className={cn(
-                    'flex items-center gap-1 text-[10px] truncate w-full text-left',
-                    canJump && 'hover:text-white/60 transition-colors cursor-pointer',
-                    !canJump && 'cursor-default',
-                    s.status === 'needs_input'
-                      ? 'text-orange-400'
-                      : s.status === 'active'
-                        ? 'text-white/40'
-                        : 'text-white/25'
+                    'group flex items-center gap-1.5 w-full text-left py-0.5 pl-5 pr-1 -mx-1 rounded',
+                    'transition-colors duration-150',
+                    canJump && 'hover:bg-white/[0.03] cursor-pointer',
+                    !canJump && 'cursor-default'
                   )}
                 >
-                  {s.status === 'needs_input' ? '❗' : s.status === 'active' ? '● ' : '○ '}
-                  <AgentTypeIcon
-                    agentType={s.agentType}
-                    className={`w-2.5 h-2.5 flex-shrink-0 ${AGENT_TYPE_COLORS[s.agentType]}`}
+                  {/* Status dot */}
+                  <span
+                    className={cn(
+                      'w-1 h-1 rounded-full flex-shrink-0',
+                      statusColor,
+                      isWaiting && 'animate-pulse'
+                    )}
                   />
-                  <LaunchIcon className="w-2.5 h-2.5 flex-shrink-0 opacity-50" />
-                  <span className="truncate">{getToolSummary(s)}</span>
+
+                  {/* Agent type badge */}
+                  <span
+                    className={cn(
+                      'text-[9px] font-semibold uppercase tracking-wider px-1 py-px rounded',
+                      'bg-white/[0.04] text-white/50'
+                    )}
+                  >
+                    {agentLabel}
+                  </span>
+
+                  {/* Launch mode icon */}
+                  <LaunchIcon className="w-2.5 h-2.5 text-white/20 flex-shrink-0" />
+
+                  {/* Summary text - the star of the show */}
+                  <span
+                    className={cn(
+                      'flex-1 text-[10px] truncate',
+                      isWaiting
+                        ? 'text-amber-400/80'
+                        : isError
+                          ? 'text-red-400/80'
+                          : 'text-white/40'
+                    )}
+                  >
+                    {summary || getDefaultSummary(session)}
+                  </span>
+
+                  {/* Jump hint */}
                   {canJump && (
-                    <span className="text-[9px] text-white/20 ml-auto">→ terminal</span>
+                    <span className="text-[9px] text-white/0 group-hover:text-white/20 transition-colors ml-auto">
+                      →
+                    </span>
                   )}
                 </button>
               );
@@ -138,24 +196,15 @@ export function AgentStatusRow({ spaceId }: SpaceWidgetProps) {
   );
 }
 
-/**
- * Get a human-readable summary of what the agent is doing
- */
-function getToolSummary(session: AgentSession): string {
-  // Show last action if available
-  if (session.lastAction) {
-    return session.lastAction;
-  }
-  // Fall back to tool count
-  if (session.toolUseCount > 0) {
-    return `${session.toolUseCount} tools used`;
-  }
-  // Status-based fallback
+function getDefaultSummary(session: AgentSession): string {
   if (session.status === 'needs_input') {
     return 'Waiting for input...';
   }
   if (session.status === 'idle') {
     return 'Idle';
+  }
+  if (session.lastAction) {
+    return session.lastAction;
   }
   return 'Working...';
 }

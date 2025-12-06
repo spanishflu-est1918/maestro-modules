@@ -67,6 +67,11 @@ export interface AgentSession {
 
   // Last action summary (for quick display without full parsing)
   lastAction?: string; // e.g., "Reading file.ts", "Editing config.json", "Running npm test"
+
+  // LLM-powered status summary
+  lastSummary?: string; // e.g., "Running pytest after fixing auth bug"
+  lastSummaryAt?: string; // ISO timestamp of when summary was generated
+  summaryStatus?: 'active' | 'waiting' | 'idle' | 'error'; // Inferred from summary
 }
 
 // ============================================
@@ -218,6 +223,10 @@ export const AGENT_CHANNELS = {
   PTY_RESIZE: 'agent:pty-resize',
   PTY_WRITE: 'agent:pty-write',
   MERGE_WORKTREE: 'agent:merge-worktree',
+
+  // Status summary
+  SUMMARY_UPDATED: 'agent:summary-updated',
+  REQUEST_SUMMARY: 'agent:request-summary',
 } as const;
 
 // ============================================
