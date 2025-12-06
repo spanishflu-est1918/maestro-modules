@@ -15,18 +15,23 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { getOpenRouterKey } from '@/services/secure-store';
 
 // Free models on OpenRouter (as of Dec 2024)
-// Ordered by preference: speed, reliability, quality
+// Ordered by speed from benchmark testing
+// Excludes models that returned empty strings or were extremely slow (>10s)
 const FREE_MODELS = [
-  'nvidia/nemotron-nano-9b-v2:free',
-  'amazon/nova-2-lite:free',
-  'allenai/olmo-3-32b-think:free',
-  'arcee-ai/trinity-mini:free',
-  'openai/gpt-oss-120b:free',
-  'kwaipilot/kat-coder-pro-v1:free',
-  'meituan/longcat-flash-chat:free',
+  'z-ai/glm-4.5-air:free',
+  'openai/gpt-oss-20b:free',
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'google/gemma-3-27b-it:free',
+  'meta-llama/llama-3.2-3b-instruct:free',
+  'mistralai/mistral-small-3.1-24b-instruct:free',
+  'google/gemini-2.0-flash-exp:free',
+  'nousresearch/hermes-3-llama-3.1-405b:free',
   'alibaba/tongyi-deepresearch-30b-a3b:free',
-  'nvidia/nemotron-nano-12b-2-vl:free',
-  'tngtech/r1t-chimera:free',
+  'meituan/longcat-flash-chat:free',
+  'tngtech/deepseek-r1t-chimera:free',
+  'kwaipilot/kat-coder-pro:free',
+  'arcee-ai/trinity-mini:free',
+  'amazon/nova-2-lite-v1:free',
 ];
 
 let currentModelIndex = 0;
