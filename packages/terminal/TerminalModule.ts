@@ -20,7 +20,10 @@ export default class TerminalModule extends MaestroModule {
       name: 'Terminal',
       icon: 'Terminal',
       component: TerminalTab,
+      renderHint: 'terminal',
     });
+
+    // Note: No cleanup handler needed - PTY cleanup happens on component unmount
 
     // Register new terminal command
     this.addCommand({

@@ -1,25 +1,45 @@
 /**
  * Orchestrator Module Types
- * 
- * Re-exports core types and defines module-specific types.
  */
 
-import type {
-  WorkflowStep,
-  WorkflowStepType,
-  DockerStepConfig,
-  TerminalStepConfig,
-  WorkflowExecutionState,
-} from '@/types';
+/** Step types supported by the orchestrator */
+export type WorkflowStepType = 'docker' | 'terminal' | 'terminal-interactive';
 
-// Re-export core types from shared types
-export type {
-  WorkflowStep,
-  WorkflowStepType,
-  DockerStepConfig,
-  TerminalStepConfig,
-  WorkflowExecutionState,
-};
+/** Configuration for Docker steps */
+export interface DockerStepConfig {
+  action: 'ensure-daemon' | 'start' | 'stop' | 'run';
+  container: string;
+  image?: string;
+  ports?: string[];
+  env?: string[];
+  volumes?: string[];
+  remove?: boolean;
+}
+
+/** Configuration for Terminal steps */
+export interface TerminalStepConfig {
+  command: string;
+  cwd?: string;
+  name?: string;
+  keepOpen?: boolean;
+}
+
+/** A single step in a workflow */
+export interface WorkflowStep {
+  id: string;
+  name: string;
+  type: WorkflowStepType;
+  config: DockerStepConfig | TerminalStepConfig;
+  dependsOn?: string[];
+}
+
+/** Execution state for a workflow */
+export type WorkflowExecutionState =
+  | { status: 'idle' }
+  | { status: 'running'; currentSteps: string[]; completed: string[] }
+  | { status: 'paused'; waitingFor: string; reason: 'interactive' }
+  | { status: 'complete'; spawnedTerminals: string[] }
+  | { status: 'error'; failedStep: string; message: string; completed: string[] };
 
 /**
  * Runtime state for workflow execution

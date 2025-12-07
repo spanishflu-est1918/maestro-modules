@@ -6,6 +6,7 @@
 
 import { useMemo } from 'react';
 import { useAgentStore, getSessionsForSpace } from '../store';
+import { useSpacesStore } from '@/stores/spaces.store';
 import type { AgentSession } from '../shared/types';
 
 /**
@@ -13,13 +14,14 @@ import type { AgentSession } from '../shared/types';
  */
 export function useAgentSessionsForSpace(spaceId: string): AgentSession[] {
   const store = useAgentStore();
+  const spacesStore = useSpacesStore();
 
   return useMemo(() => {
-    // Trigger reactivity
+    // Trigger reactivity on sessions and space repo
     void store.sessions;
-    void store.connectedRepos;
+    void spacesStore.spaces[spaceId]?.repo;
     return getSessionsForSpace(spaceId);
-  }, [spaceId, store.sessions, store.connectedRepos]);
+  }, [spaceId, store.sessions, spacesStore.spaces]);
 }
 
 /**
@@ -31,13 +33,14 @@ export function useAgentSessionsWithLoading(spaceId: string): {
   isInitialized: boolean;
 } {
   const store = useAgentStore();
+  const spacesStore = useSpacesStore();
 
   const sessions = useMemo(() => {
-    // Trigger reactivity
+    // Trigger reactivity on sessions and space repo
     void store.sessions;
-    void store.connectedRepos;
+    void spacesStore.spaces[spaceId]?.repo;
     return getSessionsForSpace(spaceId);
-  }, [spaceId, store.sessions, store.connectedRepos]);
+  }, [spaceId, store.sessions, spacesStore.spaces]);
 
   return {
     sessions,

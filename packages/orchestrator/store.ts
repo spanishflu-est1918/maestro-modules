@@ -6,7 +6,7 @@
  */
 
 import { persistWithHistory } from '@/lib/persist-with-history';
-import type { WorkflowStep } from '@/types';
+import type { WorkflowStep } from './types';
 
 /**
  * Workflow data for a single space

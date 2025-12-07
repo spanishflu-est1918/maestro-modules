@@ -14,6 +14,9 @@ export * from './components';
 export * from './widgets';
 export * from './agent-icons';
 
+// Service (for other modules to consume)
+export { type AgentService } from './service';
+
 // Re-export shared types for renderer usage
 export type {
   AgentType,
@@ -23,5 +26,4 @@ export type {
   AgentLaunchMode,
   AgentEndReason,
   AgentActivity,
-  ConnectedRepo,
 } from './shared/types';

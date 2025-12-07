@@ -12,7 +12,7 @@ import {
   type NotesGlobalSettings,
   type NotesSpaceSettings,
   type NotesDisplayMode,
-} from '@/stores/notes.store';
+} from '@/modules/notes/store';
 
 export interface NotesSettingsResult {
   /** Global settings */

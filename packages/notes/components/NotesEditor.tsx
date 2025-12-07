@@ -6,7 +6,7 @@
 
 import type { SerializedEditorState } from 'lexical';
 import { FileText } from 'lucide-react';
-import { useNotesStore, notesActions } from '@/stores/notes.store';
+import { useNotesStore, notesActions } from '@/modules/notes/store';
 import { Editor } from '@/components/blocks/editor-x/editor';
 
 interface NotesEditorProps {

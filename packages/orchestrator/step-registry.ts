@@ -8,8 +8,9 @@
 import type {
   StepTypeDefinition,
   StepExecutor,
+  DockerStepConfig,
+  TerminalStepConfig,
 } from './types';
-import type { DockerStepConfig, TerminalStepConfig } from '@/types';
 import { appActions } from '@/stores/workspace.store';
 import { windowsActions } from '@/stores/windows.store';
 import { contributionRegistry } from '@/lib/maestro-sdk/ContributionRegistry';
@@ -228,7 +229,7 @@ const executeTerminalStep: StepExecutor<TerminalStepConfig> = async (config, con
     // Create terminal tab with initial command
     console.debug('[Orchestrator] Creating terminal:', { command, cwd, name: config.name || step.name });
     const tab = appActions.openTab(spaceId, 'terminal', config.name || step.name, {
-      terminalState: {
+      moduleState: {
         buffer: '',
         workingDir: cwd || null,
         scrollPosition: 0,
@@ -298,7 +299,7 @@ const executeInteractiveTerminalStep: StepExecutor<TerminalStepConfig> = async (
     console.debug(`[StepRegistry] Executing step ${step.id}: ${step.name}`);
     console.debug('[Orchestrator] Creating terminal for interactive step:', { command, cwd, name: config.name || step.name });
     const tab = appActions.openTab(spaceId, 'terminal', config.name || step.name, {
-      terminalState: {
+      moduleState: {
         buffer: '',
         workingDir: cwd || null,
         scrollPosition: 0,

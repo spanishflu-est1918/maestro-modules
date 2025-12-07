@@ -105,3 +105,51 @@ export const STATUS_CONFIG: Record<TaskStatus, { label: string; order: number }>
   done: { label: 'Done', order: 3 },
   archived: { label: 'Archived', order: 4 },
 };
+
+/**
+ * Tasks Service API
+ *
+ * Exposes task functionality to other modules via the service registry.
+ */
+export interface TasksService {
+  useStore: () => { tasks: Task[] };
+  getStore: () => { tasks: Task[] };
+
+  selectors: {
+    getTasksForSpace: (spaceId: string) => Task[];
+    getTasksByStatus: (spaceId: string, status: TaskStatus) => Task[];
+    getSurfacedTasks: (spaceId: string, limit?: number) => Task[];
+    getTaskCounts: (spaceId: string) => { total: number; completed: number; active: number };
+    getTask: (id: string) => Task | undefined;
+    getArchivedTasks: (spaceId: string) => Task[];
+    getFavouritedTasks: () => Task[];
+    getFavouritedCount: () => number;
+  };
+
+  actions: {
+    addTask: (spaceId: string, title: string, options?: {
+      status?: TaskStatus;
+      priority?: TaskPriority;
+      description?: string;
+      labels?: string[];
+    }) => Task;
+    updateTask: (id: string, updates: Partial<Omit<Task, 'id' | 'spaceId' | 'createdAt'>>) => void;
+    toggleComplete: (taskId: string) => void;
+    toggleFavourite: (taskId: string) => void;
+    unfavouriteTask: (taskId: string) => void;
+    archiveTask: (taskId: string) => void;
+    archiveCompleted: (spaceId: string) => void;
+    reorderTasks: (spaceId: string, orderedIds: string[]) => void;
+    moveToSpace: (taskId: string, newSpaceId: string) => void;
+    moveToStatus: (taskId: string, newStatus: TaskStatus) => void;
+  };
+
+  history: {
+    undo: () => void;
+    redo: () => void;
+    canUndo: () => boolean;
+    canRedo: () => boolean;
+    getIndex: () => number;
+    subscribe: (callback: () => void) => () => void;
+  };
+}

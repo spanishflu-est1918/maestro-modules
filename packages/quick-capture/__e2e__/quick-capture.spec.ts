@@ -51,6 +51,7 @@ test('quick capture: open overlay, create task in selected space', async ({ wind
   await window.waitForTimeout(300);
 
   // Verify task was created in Inbox pane
+  // The Inbox status group auto-expands when tasks arrive
   const inboxPane = window.locator('[data-pane-id]').filter({ hasText: 'Inbox' });
   const createdTask = inboxPane.locator('[data-testid="task-row"]').filter({ hasText: 'Quick captured task' });
   await expect(createdTask).toBeVisible();

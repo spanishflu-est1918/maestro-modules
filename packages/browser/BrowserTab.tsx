@@ -5,7 +5,7 @@
  * Wraps BrowserPanel from components with module-aware props.
  */
 
-import { BrowserPanel } from '@/components/Browser/BrowserPanel';
+import { BrowserPanel } from './components/BrowserPanel';
 import { useAppStore } from '@/stores/workspace.store';
 import type { BrowserTabProps } from './types';
 

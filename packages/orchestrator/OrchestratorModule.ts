@@ -8,9 +8,18 @@
  */
 
 import { MaestroModule } from '@/lib/maestro-sdk';
+import { WorkflowLaunchButton } from './WorkflowLaunchButton';
 
 export default class OrchestratorModule extends MaestroModule {
   onload() {
+    // Register the workflow launch button as a space widget
+    this.registerSpaceWidget({
+      id: 'workflow-launch',
+      component: WorkflowLaunchButton,
+      section: 'tabs', // Render in the tabs row
+      order: 0, // Before tabs
+    });
+
     // Register start project command
     this.addCommand({
       id: 'start-project',

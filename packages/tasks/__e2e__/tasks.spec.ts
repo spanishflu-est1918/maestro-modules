@@ -11,10 +11,10 @@ test('tasks: create, complete, archive, reorder in embedded view', async ({ wind
   await electronUtils.waitForAppReady(window);
 
   // Switch to panes view
-  await window.locator('.bg-muted\\/50 button').nth(1).click();
+  await window.locator('[data-testid="view-mode-panes"]').click();
   await window.waitForTimeout(500);
 
-  const taskInput = window.locator('input[placeholder*="Add a task"]').first();
+  const taskInput = window.locator('input[placeholder*="Create issue"]').first();
   const tasks = window.locator('[data-testid="task-row"]');
 
   // === CREATE TASKS ===
@@ -57,15 +57,24 @@ test('tasks: create, complete, archive, reorder in embedded view', async ({ wind
   await window.screenshot({ path: 'test-results/tasks-02-reordered.png' });
 
   // === COMPLETE A TASK ===
-  // Click checkbox on Task B - it should disappear from surfaced view (moved to done)
+  // Click checkbox on Task B - it moves to "done" group (collapsed by default)
   const taskB = tasks.filter({ hasText: 'Task B' });
   const checkboxB = taskB.locator('button[role="checkbox"]');
   await checkboxB.click();
   await window.waitForTimeout(300);
 
-  // Task B should no longer be visible (done tasks aren't surfaced)
+  // Task B moved to done group - only 2 visible in todo
   await expect(tasks).toHaveCount(2);
   await expect(taskB).not.toBeVisible();
+
+  // Expand the done group to verify task B is there
+  const doneGroupHeader = window.locator('button').filter({ hasText: 'Done' });
+  await doneGroupHeader.click();
+  await window.waitForTimeout(200);
+
+  // Now task B should be visible in done group
+  await expect(tasks).toHaveCount(3);
+  await expect(taskB).toBeVisible();
   await window.screenshot({ path: 'test-results/tasks-03-completed.png' });
 
   // === ARCHIVE A TASK ===
@@ -75,8 +84,8 @@ test('tasks: create, complete, archive, reorder in embedded view', async ({ wind
   await taskAAfter.locator('button[title="Archive task"]').click();
   await window.waitForTimeout(300);
 
-  // Verify only 1 task remains (Task C)
-  await expect(tasks).toHaveCount(1);
+  // Verify 2 tasks remain (Task B in done, Task C in todo)
+  await expect(tasks).toHaveCount(2);
   await expect(taskAAfter).not.toBeVisible();
   await window.screenshot({ path: 'test-results/tasks-04-archived.png' });
 });
@@ -85,7 +94,7 @@ test('tasks: isolated to their own space', async ({ window }) => {
   await electronUtils.waitForAppReady(window);
 
   // Switch to panes view
-  await window.locator('.bg-muted\\/50 button').nth(1).click();
+  await window.locator('[data-testid="view-mode-panes"]').click();
   await window.waitForTimeout(500);
 
   // Create Space 2 and add a task
@@ -93,7 +102,7 @@ test('tasks: isolated to their own space', async ({ window }) => {
   await window.waitForTimeout(1000);
 
   const space2Pane = window.locator('[data-pane-id]').filter({ hasText: 'Space 2' });
-  const space2Input = space2Pane.locator('input[placeholder*="task"]');
+  const space2Input = space2Pane.locator('input[placeholder*="Create issue"]');
   await space2Input.click();
   await space2Input.fill('Space 2 task');
   await window.keyboard.press('Enter');
@@ -156,11 +165,11 @@ test('unified tasks: cross-view sync (embedded → kanban)', async ({ window }) 
   await electronUtils.waitForAppReady(window);
 
   // Switch to panes view
-  await window.locator('.bg-muted\\/50 button').nth(1).click();
+  await window.locator('[data-testid="view-mode-panes"]').click();
   await window.waitForTimeout(500);
 
   // === Step 1: Create task in embedded view ===
-  const embeddedInput = window.locator('input[placeholder*="Add a task"]').first();
+  const embeddedInput = window.locator('input[placeholder*="Create issue"]').first();
   await embeddedInput.click();
   await embeddedInput.fill('Cross-View Task');
   await window.keyboard.press('Enter');
@@ -175,8 +184,9 @@ test('unified tasks: cross-view sync (embedded → kanban)', async ({ window }) 
   await window.waitForTimeout(500);
 
   // === Step 3: Verify task created in embedded view appears in Kanban ===
-  const inboxColumn = window.locator('[data-testid="kanban-column-inbox"]');
-  const kanbanTask = inboxColumn.locator('[data-testid="kanban-card"]').filter({ hasText: 'Cross-View Task' });
+  // Tasks created via embedded view input are added with status 'todo'
+  const todoColumn = window.locator('[data-testid="kanban-column-todo"]');
+  const kanbanTask = todoColumn.locator('[data-testid="kanban-card"]').filter({ hasText: 'Cross-View Task' });
   await expect(kanbanTask).toBeVisible();
   await window.screenshot({ path: 'test-results/tasks-cross-02-kanban.png' });
 });
@@ -185,7 +195,7 @@ test('unified tasks: drag between kanban columns', async ({ window }) => {
   await electronUtils.waitForAppReady(window);
 
   // Switch to panes view
-  await window.locator('.bg-muted\\/50 button').nth(1).click();
+  await window.locator('[data-testid="view-mode-panes"]').click();
   await window.waitForTimeout(500);
 
   // Open Kanban board
@@ -239,4 +249,57 @@ test('unified tasks: drag between kanban columns', async ({ window }) => {
   // Verify task is no longer in Inbox
   const taskInInbox = inboxColumn.locator('[data-testid="kanban-card"]').filter({ hasText: 'Drag Me Task' });
   await expect(taskInInbox).not.toBeVisible();
+});
+
+test('tasks: undo/redo with Cmd+Z and Cmd+Shift+Z', async ({ window }) => {
+  await electronUtils.waitForAppReady(window);
+
+  // Drill into Inbox to see the embedded tasks
+  await window.locator('text=Inbox').first().click();
+  await window.waitForTimeout(500);
+
+  const taskInput = window.locator('input[placeholder*="Create issue"]').first();
+  const tasks = window.locator('[data-testid="task-row"]');
+
+  // Create a task
+  await taskInput.click();
+  await taskInput.fill('Undo Test Task');
+  await window.keyboard.press('Enter');
+  await window.waitForTimeout(500);
+
+  // Verify task created
+  await expect(tasks.filter({ hasText: 'Undo Test Task' })).toBeVisible();
+
+  // Click outside input to unfocus (global undo only works when not in input field)
+  await window.locator('body').click({ position: { x: 10, y: 10 } });
+  await window.waitForTimeout(200);
+
+  // Undo (Cmd+Z) - use evaluate to dispatch event (Playwright Meta key doesn't work in Electron)
+  await window.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'z',
+      code: 'KeyZ',
+      metaKey: true,
+      bubbles: true,
+    }));
+  });
+  await window.waitForTimeout(500);
+
+  // Task should be gone (undo removes the drill-in, hiding the task)
+  await expect(tasks.filter({ hasText: 'Undo Test Task' })).not.toBeVisible();
+
+  // Redo (Cmd+Shift+Z) - should restore
+  await window.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'z',
+      code: 'KeyZ',
+      metaKey: true,
+      shiftKey: true,
+      bubbles: true,
+    }));
+  });
+  await window.waitForTimeout(300);
+
+  // Task should be back
+  await expect(tasks.filter({ hasText: 'Undo Test Task' })).toBeVisible();
 });

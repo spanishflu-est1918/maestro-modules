@@ -96,7 +96,6 @@ export class CursorWatcher extends EventEmitter {
 
     try {
       // Open database in read-only mode to avoid conflicts with Cursor
-      // @ts-expect-error - better-sqlite3 types don't expose readonly option properly
       this.db = new Database(CURSOR_DB_PATH, { readonly: true });
 
       // Keep reads patient to reduce SQLITE_BUSY noise when Cursor is writing

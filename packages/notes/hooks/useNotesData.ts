@@ -16,7 +16,7 @@ import {
   type Note,
   type Folder,
   type TreeNode,
-} from '@/stores/notes.store';
+} from '@/modules/notes/store';
 import type { SerializedEditorState } from 'lexical';
 
 export interface NotesDataResult {

@@ -5,18 +5,18 @@
 
 import { MaestroModule } from '@/lib/maestro-sdk';
 import { z } from 'zod';
-import { linearActions, linearSelectors, getLinearStore } from './store';
+import { linearActions, linearSelectors } from './store';
 import { LinearApiClient } from './api/client';
 import { initiateAuth, handleAuthCallback, refreshTokenIfNeeded, disconnectSpace } from './api/oauth';
 import { LinearWidget } from './components/LinearWidget';
 import type { LinearIssue } from './types';
 
 export default class LinearModule extends MaestroModule {
-  async onload() {
+  onload() {
     console.debug('[LinearModule] Loading...');
 
-    // Hydrate tokens from secure store on startup
-    await this.hydrateTokens();
+    // Note: Tokens are NOT hydrated on startup to avoid keychain prompts.
+    // They are loaded lazily by refreshTokenIfNeeded() when making API calls.
 
     // Register deep link handler for OAuth callback
     this.registerAuthCallback();
@@ -83,30 +83,6 @@ export default class LinearModule extends MaestroModule {
   onunload() {
     // Deep link handlers are automatically cleaned up by MaestroModule
     console.debug('[LinearModule] Unloaded');
-  }
-
-  /**
-   * Hydrate OAuth tokens from secure store on startup
-   */
-  private async hydrateTokens() {
-    if (!window.secureStore?.getLinearToken) return;
-
-    const store = getLinearStore();
-    const spaceIds = Object.keys(store.connections);
-
-    for (const spaceId of spaceIds) {
-      try {
-        const refreshToken = await window.secureStore.getLinearToken(spaceId);
-        if (refreshToken) {
-          const connection = store.connections[spaceId];
-          if (connection) {
-            connection.refreshToken = refreshToken;
-          }
-        }
-      } catch (error) {
-        console.error(`[LinearModule] Failed to hydrate token for space ${spaceId}:`, error);
-      }
-    }
   }
 
   /**

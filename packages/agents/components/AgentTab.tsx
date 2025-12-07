@@ -13,6 +13,7 @@ import { AgentConversation } from './conversation';
 import { getMaestroApp } from '@/lib/maestro-sdk';
 import type { TabProps } from '@/lib/maestro-sdk';
 import type { AgentType, AgentActivity, AgentStatusEvent } from '../shared/types';
+import type { AgentService } from '../service';
 import { getLaunchableAgents } from '../constants';
 import { AgentTabHeader, type AgentStatus, type ViewMode } from './AgentTabHeader';
 import { AgentSessionOverlay } from './AgentSessionOverlay';
@@ -28,7 +29,7 @@ const LAUNCHABLE_AGENTS = getLaunchableAgents();
 
 export function AgentTab({ spaceId, tabId, agentType, repoPath, sessionId }: AgentTabProps) {
   const app = getMaestroApp();
-  const agentService = app.services.get('agents');
+  const agentService = app.services.get<AgentService>('agents');
   
   const [selectedAgent, setSelectedAgent] = useState<AgentType>(agentType || 'claude-code');
   const [isStarting, setIsStarting] = useState(false);

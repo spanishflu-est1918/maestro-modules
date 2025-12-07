@@ -11,6 +11,7 @@ import { MaestroModule } from '@/lib/maestro-sdk';
 import { QuickCaptureOverlay } from './components/QuickCaptureOverlay';
 
 export default class QuickCaptureModule extends MaestroModule {
+  static dependencies = ['tasks'];
   onload() {
     // Register the quick capture overlay
     this.registerOverlay({

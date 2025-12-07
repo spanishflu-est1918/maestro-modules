@@ -1,16 +1,17 @@
 /**
  * Workspace MCP Module
  *
- * Exposes all core workspace actions as MCP tools for AI assistants.
+ * Exposes CORE workspace actions as MCP tools for AI assistants.
  * Uses the shared workspace-actions library to avoid duplication.
  *
  * This module registers tools for:
  * - Space management (list, create, switch, archive)
  * - Tab management (list, open, close, switch)
- * - Task management (list, create, toggle, archive)
- * - Note management (list, create, read, update, search)
+ * - Navigation (current location, view modes)
+ * - Command execution (list, execute)
  *
- * Each module can also register its own MCP tools in its onload().
+ * Module-specific tools (notes, tasks, agents) should be registered
+ * by those modules in their own onload() methods.
  */
 
 import { z } from 'zod';
@@ -114,8 +115,8 @@ export default class WorkspaceMcpModule extends MaestroModule {
       inputSchema: z.object({
         spaceId: z.string().describe('Space ID to open the tab in'),
         type: z
-          .enum(['terminal', 'browser', 'notes'])
-          .describe('Type of tab to open'),
+          .string()
+          .describe('Type of tab to open (e.g., terminal, browser, or module ID like notes, tasks)'),
         title: z.string().optional().describe('Title for the tab'),
         url: z.string().optional().describe('URL for browser tabs'),
       }),
@@ -163,158 +164,6 @@ export default class WorkspaceMcpModule extends MaestroModule {
         await WorkspaceActions.switchTab(args.tabId);
         return {
           content: [{ type: 'text' as const, text: `Switched to tab: ${args.tabId}` }],
-        };
-      },
-    });
-
-    // ─────────────────────────────────────────────────────────────────
-    // TASK TOOLS (Workspace Tasks - simple per-space todos)
-    // ─────────────────────────────────────────────────────────────────
-
-    this.registerMcpTool({
-      name: 'list_tasks',
-      description:
-        'List tasks for a space. Returns both active and optionally archived tasks.',
-      inputSchema: z.object({
-        spaceId: z.string().describe('Space ID to get tasks for'),
-        includeArchived: z.boolean().optional().describe('Include archived tasks'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const result = await WorkspaceActions.listTasks(args.spaceId, args.includeArchived);
-        return {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'create_task',
-      description: 'Create a new task in a space.',
-      inputSchema: z.object({
-        spaceId: z.string().describe('Space ID to create the task in'),
-        content: z.string().describe('Task content/description'),
-      }),
-      handler: async (args) => {
-        const task = await WorkspaceActions.createTask(args.spaceId, args.content);
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: JSON.stringify({ success: true, taskId: task.id, content: task.content }),
-            },
-          ],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'toggle_task',
-      description: 'Toggle a task between completed and incomplete.',
-      inputSchema: z.object({
-        taskId: z.string().describe('The ID of the task to toggle'),
-      }),
-      annotations: { idempotentHint: true },
-      handler: async (args) => {
-        const result = await WorkspaceActions.toggleTask(args.taskId);
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: JSON.stringify({
-                success: true,
-                taskId: args.taskId,
-                completed: result.completed,
-              }),
-            },
-          ],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'archive_completed_tasks',
-      description: 'Archive all completed tasks in a space.',
-      inputSchema: z.object({
-        spaceId: z.string().describe('Space ID to archive completed tasks in'),
-      }),
-      annotations: { destructiveHint: true },
-      handler: async (args) => {
-        await WorkspaceActions.archiveCompletedTasks(args.spaceId);
-        return {
-          content: [{ type: 'text' as const, text: `Archived completed tasks in space: ${args.spaceId}` }],
-        };
-      },
-    });
-
-    // ─────────────────────────────────────────────────────────────────
-    // NOTE TOOLS
-    // ─────────────────────────────────────────────────────────────────
-
-    this.registerMcpTool({
-      name: 'list_notes',
-      description: 'List all notes in a space.',
-      inputSchema: z.object({
-        spaceId: z.string().describe('Space ID to get notes for'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const notes = await WorkspaceActions.listNotes(args.spaceId);
-        return {
-          content: [{ type: 'text' as const, text: JSON.stringify(notes, null, 2) }],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'get_note',
-      description: 'Get the full content of a note by ID.',
-      inputSchema: z.object({
-        noteId: z.string().describe('The ID of the note to retrieve'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const note = await WorkspaceActions.getNote(args.noteId);
-        if (!note) {
-          return mcpErrors.noteNotFound(args.noteId);
-        }
-        return mcpSuccess(note);
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'search_notes',
-      description: 'Search notes by title or content.',
-      inputSchema: z.object({
-        query: z.string().describe('Search query'),
-        spaceId: z.string().optional().describe('Limit search to a specific space'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const matches = await WorkspaceActions.searchNotes(args.query, args.spaceId);
-        return {
-          content: [{ type: 'text' as const, text: JSON.stringify(matches, null, 2) }],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'create_note',
-      description: 'Create a new note in a space.',
-      inputSchema: z.object({
-        spaceId: z.string().describe('Space ID to create the note in'),
-        title: z.string().describe('Title for the note'),
-        content: z.string().optional().describe('Initial content (markdown)'),
-      }),
-      handler: async (args) => {
-        const note = await WorkspaceActions.createNote(args.spaceId, args.title, args.content);
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: JSON.stringify({ success: true, noteId: note.id, title: note.title }),
-            },
-          ],
         };
       },
     });
@@ -418,16 +267,16 @@ export default class WorkspaceMcpModule extends MaestroModule {
     this.registerMcpTool({
       name: 'set_view_mode',
       description:
-        'Set workspace view mode(s). viewMode controls main layout (timeline/app/split), contentViewMode toggles notes/tabs panel, tabsViewMode controls grid/list display.',
+        'Set workspace view mode(s). viewMode controls main layout (timeline/app/split), contentViewMode sets content panel (tabs or module ID), tabsViewMode controls grid/list display.',
       inputSchema: z.object({
         viewMode: z
           .enum(['timeline', 'app', 'split'])
           .optional()
           .describe('Main layout: timeline (timeline only), app (content only), split (both)'),
         contentViewMode: z
-          .enum(['notes', 'tabs'])
+          .string()
           .optional()
-          .describe('Content panel: notes or tabs view'),
+          .describe('Content panel mode (e.g., tabs, or module ID like notes)'),
         tabsViewMode: z
           .enum(['grid', 'list'])
           .optional()
@@ -442,81 +291,6 @@ export default class WorkspaceMcpModule extends MaestroModule {
           );
         }
         const result = await WorkspaceActions.setViewMode(args);
-        return mcpSuccess(result);
-      },
-    });
-
-    // ─────────────────────────────────────────────────────────────────
-    // AGENT MONITORING TOOLS
-    // ─────────────────────────────────────────────────────────────────
-
-    this.registerMcpTool({
-      name: 'list_agent_sessions',
-      description:
-        'List AI agent sessions (Claude Code, Cursor, Codex, Gemini). Returns active and recent sessions with their status, project, and activity stats.',
-      inputSchema: z.object({
-        status: z
-          .enum(['active', 'idle', 'needs_input', 'paused'])
-          .optional()
-          .describe('Filter by session status'),
-        limit: z.number().optional().describe('Max number of sessions to return (default: all)'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const sessions = await WorkspaceActions.listAgentSessions(args);
-        return {
-          content: [{ type: 'text' as const, text: JSON.stringify(sessions, null, 2) }],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'get_agent_session',
-      description:
-        'Get detailed information about a specific agent session including timing, token usage, and cost.',
-      inputSchema: z.object({
-        sessionId: z.string().describe('The ID of the agent session'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const session = await WorkspaceActions.getAgentSession(args.sessionId);
-        if (!session) {
-          return mcpErrors.sessionNotFound(args.sessionId);
-        }
-        return mcpSuccess(session);
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'get_agents_for_space',
-      description:
-        'Get all agent sessions associated with a specific space (via connected repository).',
-      inputSchema: z.object({
-        spaceId: z.string().describe('The ID of the space'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const sessions = await WorkspaceActions.getAgentsForSpace(args.spaceId);
-        return {
-          content: [{ type: 'text' as const, text: JSON.stringify(sessions, null, 2) }],
-        };
-      },
-    });
-
-    this.registerMcpTool({
-      name: 'get_agent_activity',
-      description:
-        'Get recent activity (messages, tool uses, etc.) from an agent session.',
-      inputSchema: z.object({
-        sessionId: z.string().describe('The ID of the agent session'),
-        limit: z.number().optional().describe('Max number of activities to return (default: 50)'),
-      }),
-      annotations: { readOnlyHint: true },
-      handler: async (args) => {
-        const result = await WorkspaceActions.getAgentActivity(args.sessionId, { limit: args.limit });
-        if (!result) {
-          return mcpErrors.sessionNotFound(args.sessionId);
-        }
         return mcpSuccess(result);
       },
     });
@@ -631,7 +405,7 @@ export default class WorkspaceMcpModule extends MaestroModule {
       },
     });
 
-    console.debug('[WorkspaceMcpModule] Loaded - workspace MCP tools registered');
+    console.debug('[WorkspaceMcpModule] Loaded - core workspace MCP tools registered');
   }
 
   onunload(): void {

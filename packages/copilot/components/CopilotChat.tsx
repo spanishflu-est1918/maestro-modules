@@ -267,13 +267,13 @@ export function CopilotChat() {
     window.remoteServer
       .getConnectionInfo()
       .then((info: { port: number }) => {
-        const url = `http://localhost:${info.port}/api/chat`;
+        const url = `http://localhost:${info.port}/api/copilot/chat`;
         setApiUrl(url);
       })
       .catch((err: Error) => {
         console.error('[CopilotChat] Failed to get server info:', err);
         // Fallback to default port
-        setApiUrl('http://localhost:7777/api/chat');
+        setApiUrl('http://localhost:7777/api/copilot/chat');
       });
   }, []);
 

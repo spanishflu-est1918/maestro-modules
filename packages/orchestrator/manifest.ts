@@ -2,7 +2,7 @@
  * Orchestrator Module Manifest
  */
 
-import type { ModuleManifest } from '@/lib/module-types';
+import type { ModuleManifest } from '@/lib/maestro-sdk/types';
 
 export const manifest: ModuleManifest = {
   id: 'orchestrator',

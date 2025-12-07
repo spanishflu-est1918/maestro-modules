@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Message, MessageContent, MessageTime } from './Message';
 import { Tool } from './Tool';
-import { formatRelativeTime } from '@/shared/utils/format';
+import { formatRelativeTime } from '@/lib/utils';
 import type { AgentActivity } from '../../shared/types';
 import { AlertCircle } from 'lucide-react';
 

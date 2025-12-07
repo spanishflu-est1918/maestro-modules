@@ -22,7 +22,7 @@ import {
   ChevronLeft, Settings2, ArrowRight
 } from 'lucide-react';
 import { useWorkflow } from './hooks/useWorkflow';
-import type { DockerStepConfig, TerminalStepConfig } from '@/types';
+import type { DockerStepConfig, TerminalStepConfig } from './types';
 import { getAllStepTypes } from './step-registry';
 import { useStopPropagation } from '@/hooks/useStopPropagation';
 

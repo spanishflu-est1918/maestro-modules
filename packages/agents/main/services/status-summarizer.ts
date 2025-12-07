@@ -12,7 +12,10 @@
 
 import { generateText } from 'ai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
-import { getOpenRouterKey } from '@/services/secure-store';
+import { getPassword } from '@/services/secure-store';
+
+/** Key used to store OpenRouter API key in the secure store */
+const OPENROUTER_KEY = 'openrouter_api_key';
 
 // Free models on OpenRouter (as of Dec 2024)
 // Ordered by speed from benchmark testing
@@ -69,7 +72,7 @@ Reply with ONLY the short phrase, nothing else.`;
 export async function summarizeAgentStatus(
   terminalOutput: string
 ): Promise<StatusSummary> {
-  const apiKey = await getOpenRouterKey();
+  const apiKey = await getPassword(OPENROUTER_KEY);
 
   if (!apiKey) {
     return inferStatusWithoutLLM(terminalOutput);

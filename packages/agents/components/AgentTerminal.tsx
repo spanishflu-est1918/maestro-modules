@@ -1,5 +1,5 @@
 /**
- * Re-export AgentTerminal from shared components for backwards compatibility.
- * New code should import from '@/components/Terminal'.
+ * Re-export AgentTerminal from terminal module.
+ * Agents module depends on terminal module for PTY rendering.
  */
-export { AgentTerminal } from '@/components/Terminal';
+export { AgentTerminal } from '@/modules/terminal/components';

@@ -16,8 +16,11 @@ export { TasksTab } from './TasksTab';
 // Manifest
 export { manifest } from './manifest';
 
-// Types
+// Types (includes TasksService interface)
 export * from './types';
+
+// Service factory (for module registration)
+export { createTasksService } from './service';
 
 // Store
 export {

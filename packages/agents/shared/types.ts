@@ -75,27 +75,8 @@ export interface AgentSession {
 }
 
 // ============================================
-// CONNECTED REPO CONFIG
-// ============================================
-
-export interface ConnectedRepo {
-  path: string; // User-provided path (may be relative)
-  absolutePath: string; // Resolved absolute path
-  spaceId: string; // Which Space this is connected to
-  monitoringEnabled: boolean;
-}
-
-// ============================================
 // IPC REQUEST/RESPONSE TYPES
 // ============================================
-
-export interface ConnectRepoRequest {
-  path: string;
-  spaceId: string;
-  options?: {
-    monitoringEnabled?: boolean;
-  };
-}
 
 export interface GetSessionsForSpaceRequest {
   spaceId: string;
@@ -205,14 +186,11 @@ export const AGENT_CHANNELS = {
   PTY_DATA: 'agent:pty-data',
 
   // Renderer -> Main (requests)
-  CONNECT_REPO: 'agent:connect-repo',
-  DISCONNECT_REPO: 'agent:disconnect-repo',
   GET_SESSIONS: 'agent:get-sessions',
   GET_ACTIVE_SESSIONS: 'agent:get-active-sessions',
   GET_SESSIONS_FOR_SPACE: 'agent:get-sessions-for-space',
   GET_SESSION: 'agent:get-session',
   GET_STATS: 'agent:get-stats',
-  GET_CONNECTED_REPOS: 'agent:get-connected-repos',
   REGISTER_PENDING_TAB: 'agent:register-pending-tab',
   GET_ACTIVITIES: 'agent:get-activities',
 
@@ -259,4 +237,34 @@ export interface AgentStatusEvent {
 export interface AgentPtyDataEvent {
   sessionId: string;
   data: string;
+}
+
+// ============================================
+// API RESPONSE TYPES
+// Types returned by the agents API routes
+// ============================================
+
+/** Agent info returned by API routes */
+export interface AgentInfo {
+  id: string;
+  type: AgentType;
+  status: AgentSessionStatus;
+  projectPath: string;
+  projectName: string;
+  spaceId?: string;
+  terminalId?: string;
+  launchMode: AgentLaunchMode;
+  createdAt: string;
+  startedAt: string;
+  lastActivityAt: string;
+  endedAt?: string;
+  endReason?: AgentEndReason;
+  stats?: {
+    cost?: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    duration?: number;
+  };
+  processId?: number;
+  lastAction?: string;
 }

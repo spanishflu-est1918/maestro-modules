@@ -6,6 +6,7 @@
  */
 
 import { persistWithHistory } from '@/lib/persist-with-history';
+import { getSpacesStore } from '@/stores/spaces.store';
 import type { AgentSession } from './shared/types';
 
 // ─────────────────────────────────────────────────────────────────
@@ -14,7 +15,6 @@ import type { AgentSession } from './shared/types';
 
 interface AgentStoreState {
   sessions: Record<string, AgentSession>;
-  connectedRepos: Record<string, string>; // spaceId -> repoPath
   isLoading: boolean;
   isInitialized: boolean;
   error: string | null;
@@ -27,7 +27,6 @@ const {
 } = await persistWithHistory<AgentStoreState>(
   {
     sessions: {},
-    connectedRepos: {},
     isLoading: false,
     isInitialized: false,
     error: null,
@@ -63,7 +62,9 @@ export function getActiveSessions(): AgentSession[] {
 
 export function getSessionsForSpace(spaceId: string): AgentSession[] {
   const store = getAgentStore();
-  const repoPath = store.connectedRepos[spaceId];
+  const spacesStore = getSpacesStore();
+  const space = spacesStore.spaces[spaceId];
+  const repoPath = space?.repo?.path;
   if (!repoPath) return [];
 
   const oneHourAgo = Date.now() - 60 * 60 * 1000;
@@ -151,58 +152,17 @@ export const agentStoreActions = {
     store.error = null;
 
     try {
-      const [sessions, connectedRepos] = await Promise.all([
-        window.agentMonitor.getSessions(),
-        window.agentMonitor.getConnectedRepos(),
-      ]);
+      const sessions = await window.agentMonitor.getSessions();
 
       store.sessions = {};
       for (const session of sessions) {
         store.sessions[session.id] = session;
-      }
-
-      store.connectedRepos = {};
-      for (const repo of connectedRepos) {
-        store.connectedRepos[repo.spaceId] = repo.absolutePath;
       }
     } catch (error) {
       store.error = (error as Error).message;
       console.error('[AgentStore] Refresh error:', error);
     } finally {
       store.isLoading = false;
-    }
-  },
-
-  async connectRepo(spaceId: string, repoPath: string): Promise<void> {
-    if (!window.agentMonitor) return;
-
-    const store = getAgentStore();
-    try {
-      await window.agentMonitor.connectRepo({
-        path: repoPath,
-        spaceId,
-        options: { monitoringEnabled: true },
-      });
-      store.connectedRepos[spaceId] = repoPath;
-    } catch (error) {
-      store.error = (error as Error).message;
-      console.error('[AgentStore] Connect repo error:', error);
-    }
-  },
-
-  async disconnectRepo(spaceId: string): Promise<void> {
-    if (!window.agentMonitor) return;
-
-    const store = getAgentStore();
-    const repoPath = store.connectedRepos[spaceId];
-    if (!repoPath) return;
-
-    try {
-      await window.agentMonitor.disconnectRepo(repoPath);
-      delete store.connectedRepos[spaceId];
-    } catch (error) {
-      store.error = (error as Error).message;
-      console.error('[AgentStore] Disconnect repo error:', error);
     }
   },
 

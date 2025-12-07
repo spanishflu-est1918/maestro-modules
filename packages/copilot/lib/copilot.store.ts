@@ -1,6 +1,7 @@
 import { copilotDB, type Conversation } from './copilot-db';
 import type { UIMessage } from 'ai';
 import { persistWithHistory } from '@/lib/persist-with-history';
+import { OPENROUTER_KEY } from '../constants';
 
 export type CopilotProvider = 'claude-code' | 'openrouter';
 
@@ -20,7 +21,7 @@ interface CopilotState {
 }
 
 const secureStoreAvailable =
-  typeof window !== 'undefined' && typeof window.secureStore?.getOpenRouterKey === 'function';
+  typeof window !== 'undefined' && typeof window.secureStore?.getItem === 'function';
 
 // Top-level await - store is ready before app renders
 const {
@@ -44,12 +45,10 @@ const {
   }
 );
 
-// Hydrate data from external sources (called by module onload)
+// Initialize store data (called by module onload)
+// Note: OpenRouter key is loaded lazily on first use to avoid keychain prompts on startup
 export async function initCopilotStore(): Promise<void> {
-  // Hydrate OpenRouter key from keychain
-  await hydrateOpenRouterKey();
-
-  // Load conversations
+  // Load conversations from IndexedDB
   await copilotActions.loadConversations();
 }
 
@@ -58,19 +57,34 @@ export function getCopilotStore() {
   return copilotHistory.value;
 }
 
-// Hydrate OpenRouter key from keychain
-async function hydrateOpenRouterKey() {
-  if (!secureStoreAvailable) return;
+// Track if we've loaded the key from keychain
+let openRouterKeyLoaded = false;
 
-  try {
-    const key = await window.secureStore.getOpenRouterKey();
-    if (key) {
-      copilotHistory.value.openRouterKey = key;
-      console.debug('[Copilot] Loaded OpenRouter key from keychain');
-    }
-  } catch (err) {
-    console.error('[Copilot] Failed to load OpenRouter key from keychain:', err);
+/**
+ * Lazy-load OpenRouter key from keychain on first access.
+ * This avoids keychain password prompts on app startup.
+ */
+export async function getOpenRouterKey(): Promise<string | null> {
+  // Return cached value if already loaded
+  if (openRouterKeyLoaded) {
+    return copilotHistory.value.openRouterKey;
   }
+
+  // First access - load from keychain
+  if (secureStoreAvailable) {
+    try {
+      const key = await window.secureStore.getItem(OPENROUTER_KEY);
+      if (key) {
+        copilotHistory.value.openRouterKey = key;
+        console.debug('[Copilot] Loaded OpenRouter key from keychain');
+      }
+    } catch (err) {
+      console.error('[Copilot] Failed to load OpenRouter key from keychain:', err);
+    }
+  }
+
+  openRouterKeyLoaded = true;
+  return copilotHistory.value.openRouterKey;
 }
 
 export const copilotActions = {
@@ -88,10 +102,11 @@ export const copilotActions = {
   async setOpenRouterKey(key: string) {
     // Store is always initialized via top-level await
     copilotHistory.value.openRouterKey = key;
+    openRouterKeyLoaded = true; // Mark as loaded since we now have a value
     // Persist to keychain
     if (secureStoreAvailable) {
       try {
-        await window.secureStore.setOpenRouterKey(key);
+        await window.secureStore.setItem(OPENROUTER_KEY, key);
         console.debug('[Copilot] Successfully saved OpenRouter key to keychain');
       } catch (err) {
         console.error('[Copilot] Failed to persist OpenRouter key to keychain:', err);
@@ -148,9 +163,10 @@ export const copilotActions = {
     copilotHistory.value.provider = 'claude-code';
     copilotHistory.value.openRouterKey = null;
     copilotHistory.value.openRouterModel = 'anthropic/claude-3.5-sonnet';
+    openRouterKeyLoaded = true; // Mark as loaded (we cleared it, no need to check keychain)
     // Clear keychain
     if (secureStoreAvailable) {
-      void window.secureStore.deleteOpenRouterKey().catch(console.error);
+      void window.secureStore.removeItem(OPENROUTER_KEY).catch(console.error);
     }
   },
 

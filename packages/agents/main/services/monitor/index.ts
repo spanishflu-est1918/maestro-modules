@@ -12,7 +12,7 @@ import {
   notifyNeedsInput,
   notifyAgentComplete,
   notifyAgentError,
-} from '@/services/remote-server/notifications';
+} from '../../notifications';
 
 // Agent type display names for notifications
 const AGENT_TYPE_NAMES: Record<string, string> = {
@@ -26,10 +26,10 @@ import type {
   AgentSession,
   AgentType,
   AgentEndReason,
-  ConnectedRepo,
   DetectedProcess,
   AgentActivity,
 } from '../../../shared/types';
+import { getCachedSpaces } from '@/ipc/space-sync';
 
 // Re-export types and channels
 export * from '../../../shared/types';
@@ -404,14 +404,8 @@ export class AgentMonitorService extends EventEmitter {
       // Tell worker to start watching
       this.sendToWorker('start');
 
-      // Re-connect any saved repos
-      for (const repo of this.registry.getConnectedRepos()) {
-        this.sendToWorker('connect-repo', {
-          path: repo.path,
-          absolutePath: repo.absolutePath,
-          spaceId: repo.spaceId,
-        });
-      }
+      // Tell worker to watch repos from spaces
+      this.syncReposFromSpaces();
     } catch (error) {
       console.error('[AgentMonitorService] Failed to start worker:', error);
       // Fall back to no file watching - process scanning still works
@@ -452,33 +446,43 @@ export class AgentMonitorService extends EventEmitter {
   }
 
   // ============================================
-  // REPO MANAGEMENT (Public API)
+  // REPO SYNC (from spaces)
   // ============================================
 
-  connectRepo(path: string, spaceId: string, options: Partial<ConnectedRepo> = {}): void {
-    const absolutePath = resolve(path);
+  /**
+   * Sync repos to watch from the spaces cache.
+   * Called on startup and can be called periodically to pick up changes.
+   */
+  syncReposFromSpaces(): void {
+    const spaces = getCachedSpaces() as Array<{ id: string; repo?: { path: string } }>;
 
-    // Save to registry
-    this.registry.connectRepo({
-      path,
-      absolutePath,
-      spaceId,
-      monitoringEnabled: true,
-      ...options,
-    });
-
-    // Tell worker to watch this repo
-    this.sendToWorker('connect-repo', { path, absolutePath, spaceId });
+    for (const space of spaces) {
+      if (space.repo?.path) {
+        const absolutePath = resolve(space.repo.path);
+        this.sendToWorker('connect-repo', {
+          path: space.repo.path,
+          absolutePath,
+          spaceId: space.id,
+        });
+      }
+    }
   }
 
-  disconnectRepo(path: string): void {
-    const absolutePath = resolve(path);
-    this.registry.disconnectRepo(absolutePath);
-    this.sendToWorker('disconnect-repo', { absolutePath });
-  }
+  /**
+   * Get the spaceId for a given repo path by checking spaces cache
+   */
+  private getSpaceIdForPath(projectPath: string): string | undefined {
+    const spaces = getCachedSpaces() as Array<{ id: string; repo?: { path: string } }>;
 
-  getConnectedRepos(): ConnectedRepo[] {
-    return this.registry.getConnectedRepos();
+    for (const space of spaces) {
+      if (space.repo?.path) {
+        const repoPath = resolve(space.repo.path);
+        if (projectPath === repoPath || projectPath.startsWith(repoPath + '/')) {
+          return space.id;
+        }
+      }
+    }
+    return undefined;
   }
 
   // ============================================
@@ -501,8 +505,8 @@ export class AgentMonitorService extends EventEmitter {
     const sessions: AgentSession[] = [];
 
     for (const session of this.registry.getAllSessions()) {
-      const repo = this.registry.getConnectedRepoForPath(session.projectPath);
-      if (repo && repo.spaceId === spaceId) {
+      const sessionSpaceId = this.getSpaceIdForPath(session.projectPath);
+      if (sessionSpaceId === spaceId) {
         sessions.push(session);
       }
     }

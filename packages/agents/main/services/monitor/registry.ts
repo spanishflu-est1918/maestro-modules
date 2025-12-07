@@ -2,7 +2,7 @@
 // Central in-memory storage for sessions with persistence backing
 
 import { EventEmitter } from 'events';
-import type { AgentSession, AgentType, AgentEndReason, ConnectedRepo } from '../../../shared/types';
+import type { AgentSession, AgentType, AgentEndReason } from '../../../shared/types';
 import { getAgentSessionPersistence } from './persistence';
 
 interface RegistryEvents {
@@ -18,7 +18,6 @@ export interface AgentRegistry {
 
 export class AgentRegistry extends EventEmitter {
   private sessions: Map<string, AgentSession> = new Map();
-  private repos: Map<string, ConnectedRepo> = new Map(); // absolutePath -> config
   private persistence = getAgentSessionPersistence();
 
   // ============================================
@@ -35,42 +34,6 @@ export class AgentRegistry extends EventEmitter {
     }
     
     console.debug(`[AgentRegistry] Loaded ${persisted.length} sessions from disk`);
-  }
-
-  // ============================================
-  // REPO MANAGEMENT
-  // ============================================
-
-  connectRepo(repo: ConnectedRepo): void {
-    this.repos.set(repo.absolutePath, repo);
-    console.debug(`[AgentRegistry] Connected repo: ${repo.absolutePath} -> Space ${repo.spaceId}`);
-  }
-
-  disconnectRepo(absolutePath: string): void {
-    this.repos.delete(absolutePath);
-    console.debug(`[AgentRegistry] Disconnected repo: ${absolutePath}`);
-  }
-
-  isRepoConnected(projectPath: string): boolean {
-    for (const [repoPath] of this.repos) {
-      if (projectPath === repoPath || projectPath.startsWith(repoPath + '/')) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  getConnectedRepoForPath(projectPath: string): ConnectedRepo | null {
-    for (const [repoPath, config] of this.repos) {
-      if (projectPath === repoPath || projectPath.startsWith(repoPath + '/')) {
-        return config;
-      }
-    }
-    return null;
-  }
-
-  getConnectedRepos(): ConnectedRepo[] {
-    return Array.from(this.repos.values());
   }
 
   // ============================================
@@ -301,14 +264,12 @@ export class AgentRegistry extends EventEmitter {
     totalSessions: number;
     activeSessions: number;
     endedSessions: number;
-    repos: number;
   } {
     const allSessions = this.getAllSessions();
     return {
       totalSessions: allSessions.length,
       activeSessions: allSessions.filter(s => s.status !== 'ended').length,
       endedSessions: allSessions.filter(s => s.status === 'ended').length,
-      repos: this.repos.size,
     };
   }
 }

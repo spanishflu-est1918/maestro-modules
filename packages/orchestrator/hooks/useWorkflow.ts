@@ -6,7 +6,7 @@
  */
 
 import { useCallback } from 'react';
-import type { WorkflowStep } from '@/types';
+import type { WorkflowStep } from '../types';
 import { useOrchestratorStore, orchestratorActions } from '../store';
 
 interface UseWorkflowReturn {

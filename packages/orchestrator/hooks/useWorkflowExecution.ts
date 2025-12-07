@@ -5,7 +5,7 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
-import type { WorkflowStep, WorkflowExecutionState } from '@/types';
+import type { WorkflowStep, WorkflowExecutionState } from '../types';
 import { WorkflowExecutor } from '../executor';
 
 interface UseWorkflowExecutionOptions {

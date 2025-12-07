@@ -1,0 +1,1 @@
+export const LINEAR_TOKEN_KEY_PREFIX = 'linear_token_';

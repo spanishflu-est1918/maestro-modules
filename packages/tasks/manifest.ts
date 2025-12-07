@@ -2,13 +2,16 @@
  * Tasks Module Manifest
  */
 
-import type { ModuleManifest } from '@/lib/module-types';
+import type { ModuleManifest } from '@/lib/maestro-sdk/types';
 
 export const manifest: ModuleManifest = {
   id: 'tasks',
   name: 'Tasks',
-  version: '2.0.0', // Unified task system
+  version: '2.0.0',
   icon: 'CheckSquare',
+  description: 'Task management and tracking with timeline integration',
+  category: 'productivity',
+  canDisable: true,
 
   displayModes: {
     embedded: {
@@ -21,8 +24,6 @@ export const manifest: ModuleManifest = {
     },
   },
 
-  // Unified storage key (migrated from old stores)
   storageKey: 'maestro-tasks-unified',
-
   permissions: ['storage', 'spaces'],
 };

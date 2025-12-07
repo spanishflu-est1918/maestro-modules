@@ -5,6 +5,10 @@
  * and executes them using shared workspace-actions library.
  *
  * Note: Uses lazy imports via workspace-actions to avoid top-level await issues.
+ *
+ * IMPORTANT: This bridge only handles CORE workspace actions.
+ * Module-specific tools (notes, tasks, agents) should be handled
+ * by those modules via their own tool registrations.
  */
 
 import * as WorkspaceActions from '@/lib/workspace-actions';
@@ -19,21 +23,9 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
     return WorkspaceActions.getActiveTab();
   },
 
-  search_notes: async (args) => {
-    const query = (args.query as string) || '';
-    const spaceId = args.spaceId as string | undefined;
-    return WorkspaceActions.searchNotes(query, spaceId);
-  },
-
   list_spaces: async (args) => {
     const includeArchived = (args.includeArchived as boolean) || false;
     return WorkspaceActions.listSpaces(includeArchived);
-  },
-
-  get_note: async (args) => {
-    const noteId = args.noteId as string;
-    if (!noteId) return { error: 'noteId required' };
-    return WorkspaceActions.getNote(noteId);
   },
 
   list_tabs: async (args) => {
@@ -80,47 +72,6 @@ const toolImplementations: Record<string, (args: Record<string, unknown>) => Pro
     await WorkspaceActions.switchTab(tabId);
     return { success: true };
   },
-
-  list_tasks: async (args) => {
-    const spaceId = args.spaceId as string;
-    const includeArchived = (args.includeArchived as boolean) || false;
-    if (!spaceId) return { error: 'spaceId required' };
-    return WorkspaceActions.listTasks(spaceId, includeArchived);
-  },
-
-  create_task: async (args) => {
-    const spaceId = args.spaceId as string;
-    const content = args.content as string;
-    if (!spaceId || !content) return { error: 'spaceId and content required' };
-    return WorkspaceActions.createTask(spaceId, content);
-  },
-
-  toggle_task: async (args) => {
-    const taskId = args.taskId as string;
-    if (!taskId) return { error: 'taskId required' };
-    return WorkspaceActions.toggleTask(taskId);
-  },
-
-  archive_completed_tasks: async (args) => {
-    const spaceId = args.spaceId as string;
-    if (!spaceId) return { error: 'spaceId required' };
-    await WorkspaceActions.archiveCompletedTasks(spaceId);
-    return { success: true };
-  },
-
-  list_notes: async (args) => {
-    const spaceId = args.spaceId as string;
-    if (!spaceId) return { error: 'spaceId required' };
-    return WorkspaceActions.listNotes(spaceId);
-  },
-
-  create_note: async (args) => {
-    const spaceId = args.spaceId as string;
-    const title = args.title as string;
-    const content = args.content as string | undefined;
-    if (!spaceId || !title) return { error: 'spaceId and title required' };
-    return WorkspaceActions.createNote(spaceId, title, content);
-  },
 };
 
 /**
@@ -166,4 +117,3 @@ export function initWorkspaceToolsBridge() {
 
 // Export tool names for documentation
 export const availableTools = Object.keys(toolImplementations);
-

@@ -2,71 +2,136 @@
  * Modules Registration (v2)
  *
  * Loads all modules using the v2 MaestroModule class-based system.
- * The v2 system provides imperative registration with more contribution points.
+ * Uses Vite's import.meta.glob for zero-knowledge module discovery.
  *
- * Also loads external modules from ~/.maestro/modules/
+ * NO HARDCODED MODULE NAMES - modules are discovered at build time.
+ *
+ * DEPENDENCY SYSTEM:
+ * Modules can declare dependencies via static `dependencies` property.
+ * The loader performs topological sort and filters out modules whose
+ * dependencies are missing or disabled.
  */
 
-import type { getMaestroApp } from '@/lib/maestro-sdk';
 import { loadModule } from '@/lib/maestro-sdk';
 import { initializeExternalModules } from '@/lib/maestro-sdk/init-external-modules';
 import { initMcpBridge } from '@/lib/mcp/bridge';
 import { getSettingsStore } from '@/stores/settings.store';
-import { AVAILABLE_MODULES } from '@/lib/module-registry-v2';
-import type { LoadingProgress, ModuleProgress, LoadPhase } from '@/components/LoadingScreen';
+import { AVAILABLE_MODULES } from '@/lib/module-registry';
+import type { LoadingProgress, ModuleProgress } from '@/components/LoadingScreen';
 
-// v2 Module Classes
-import TasksModule from './tasks/TasksModule';
-import NotesModule from './notes/NotesModule';
-import TerminalModule from './terminal/TerminalModule';
-import BrowserModule from './browser/BrowserModule';
-import OrchestratorModule from './orchestrator/OrchestratorModule';
-import CopilotModule from './copilot/CopilotModule';
-import WhatsNextModule from './whats-next/WhatsNextModule';
-import TagsModule from './tags/TagsModule';
-import AgentsModule from './agents/AgentsModule';
-import VaultModule from './vault/VaultModule';
-import PerformanceModule from './performance/PerformanceModule';
-import FavouritesModule from './favourites/FavouritesModule';
-import WorkspaceMcpModule from './workspace-mcp/WorkspaceMcpModule';
-import QuickCaptureModule from './quick-capture/QuickCaptureModule';
-import InboxModule from './inbox/InboxModule';
-import LinearModule from './linear/LinearModule';
+import type { ModuleManifestV2 } from '@/lib/maestro-sdk/types';
+import type { MaestroModule } from '@/lib/maestro-sdk/MaestroModule';
+import type { getMaestroApp } from '@/lib/maestro-sdk';
 
 // MCP bridge cleanup function
 let mcpBridgeCleanup: (() => void) | null = null;
 
-import type { ModuleManifestV2 } from '@/lib/maestro-sdk/types';
-import type { MaestroModule } from '@/lib/maestro-sdk/MaestroModule';
-
-// Module class map
+// Module class type (local definition to avoid circular import issues)
 type ModuleConstructor = new (
   manifest: ModuleManifestV2,
   app: ReturnType<typeof getMaestroApp>
 ) => MaestroModule;
 
-const MODULE_CLASSES: Record<string, ModuleConstructor> = {
-  tasks: TasksModule,
-  notes: NotesModule,
-  terminal: TerminalModule,
-  browser: BrowserModule,
-  copilot: CopilotModule,
-  orchestrator: OrchestratorModule,
-  'whats-next': WhatsNextModule,
-  tags: TagsModule,
-  agents: AgentsModule,
-  linear: LinearModule,
-};
+// Module info for dependency resolution (local definition)
+interface LocalModuleInfo {
+  id: string;
+  name: string;
+  description?: string;
+  icon?: string;
+  ModuleClass: ModuleConstructor;
+  dependencies: string[];
+}
 
-// Core modules that are always loaded (not in settings UI)
-const CORE_MODULES = [
-  { id: 'inbox', name: 'Inbox', icon: 'Inbox', class: InboxModule, description: 'Universal landing zone and transfer system' },
-  { id: 'vault', name: 'Vault', icon: 'Archive', class: VaultModule, description: 'Manage archived spaces' },
-  { id: 'performance', name: 'Performance', icon: 'Gauge', class: PerformanceModule, description: 'Real-time performance metrics' },
-  { id: 'favourites', name: 'Favourites', icon: 'Star', class: FavouritesModule, description: 'Cross-space starred tasks' },
-  { id: 'workspace-mcp', name: 'Workspace MCP', icon: 'Plug', class: WorkspaceMcpModule, description: 'Exposes workspace actions as MCP tools' },
-  { id: 'quick-capture', name: 'Quick Capture', icon: 'Zap', class: QuickCaptureModule, description: 'Global task capture overlay' },
-];
+/**
+ * Topologically sort modules by dependencies and filter out those with missing deps.
+ * Returns modules in load order (dependencies first).
+ */
+function resolveLoadOrder(
+  modules: LocalModuleInfo[],
+  alreadyLoaded: Set<string> = new Set()
+): { toLoad: LocalModuleInfo[]; skipped: Array<{ id: string; missingDeps: string[] }> } {
+  const skipped: Array<{ id: string; missingDeps: string[] }> = [];
+  const toLoad: LocalModuleInfo[] = [];
+  const loaded = new Set(alreadyLoaded);
+  const visiting = new Set<string>();
+
+  const moduleMap = new Map(modules.map(m => [m.id, m]));
+
+  function visit(id: string): boolean {
+    if (loaded.has(id)) return true;
+    if (visiting.has(id)) {
+      console.error(`[Modules] Circular dependency detected involving: ${id}`);
+      return false;
+    }
+
+    const mod = moduleMap.get(id);
+    if (!mod) return false;
+
+    visiting.add(id);
+
+    const missingDeps: string[] = [];
+    for (const depId of mod.dependencies) {
+      if (!loaded.has(depId) && !moduleMap.has(depId)) {
+        missingDeps.push(depId);
+      } else if (moduleMap.has(depId) && !loaded.has(depId)) {
+        if (!visit(depId)) {
+          missingDeps.push(depId);
+        }
+      }
+    }
+
+    visiting.delete(id);
+
+    if (missingDeps.length > 0) {
+      skipped.push({ id, missingDeps });
+      return false;
+    }
+
+    loaded.add(id);
+    toLoad.push(mod);
+    return true;
+  }
+
+  for (const mod of modules) {
+    visit(mod.id);
+  }
+
+  return { toLoad, skipped };
+}
+
+// Vite discovers all *Module.ts files at build time - NO HARDCODED IMPORTS
+const moduleGlob = import.meta.glob<{ default: ModuleConstructor }>(
+  './*/**/*Module.ts',
+  { eager: false }
+);
+
+// Build module ID to import function map from discovered paths
+function buildModuleImports(): Record<string, () => Promise<ModuleConstructor>> {
+  const imports: Record<string, () => Promise<ModuleConstructor>> = {};
+
+  for (const [path, importFn] of Object.entries(moduleGlob)) {
+    // Extract module ID from path like ./tasks/TasksModule.ts
+    const match = path.match(/^\.\/([^/]+)\//);
+    if (match) {
+      const moduleId = match[1];
+      imports[moduleId] = async () => {
+        const mod = await importFn();
+        return mod.default;
+      };
+    }
+  }
+
+  return imports;
+}
+
+const MODULE_IMPORTS = buildModuleImports();
+
+// Core modules are discovered via manifest.ts files with core: true
+// For now, we identify them by checking if they're NOT in AVAILABLE_MODULES
+function getCoreModuleIds(): string[] {
+  const availableIds = new Set(AVAILABLE_MODULES.map(m => m.id));
+  return Object.keys(MODULE_IMPORTS).filter(id => !availableIds.has(id));
+}
 
 // Progress callback type
 export type ProgressCallback = (progress: LoadingProgress) => void;
@@ -79,99 +144,119 @@ export async function initializeModules(onProgress?: ProgressCallback): Promise<
 
   const settings = getSettingsStore();
 
-  // Build the list of modules to load
+  // Build the list of enabled modules
   const enabledModules = AVAILABLE_MODULES.filter(
     (m) => settings.enabledModules[m.id] ?? true
   );
 
-  // Create initial progress state
-  const moduleProgress: ModuleProgress[] = [
-    ...enabledModules.map((m) => ({
-      id: m.id,
-      name: m.name,
-      status: 'pending' as const,
-      icon: m.icon,
-    })),
-    ...CORE_MODULES.map((m) => ({
-      id: m.id,
-      name: m.name,
-      status: 'pending' as const,
-      icon: m.icon,
-    })),
-  ];
+  // Get core module IDs (modules with *Module.ts but not in AVAILABLE_MODULES)
+  const coreModuleIds = getCoreModuleIds();
 
-  const updateProgress = (phase: LoadPhase, moduleId?: string, status?: ModuleProgress['status']) => {
-    if (moduleId && status) {
-      const mod = moduleProgress.find((m) => m.id === moduleId);
-      if (mod) mod.status = status;
-    }
-    onProgress?.({
-      phase,
-      modules: [...moduleProgress],
-      currentModule: moduleId ? moduleProgress.find((m) => m.id === moduleId)?.name ?? null : null,
-    });
-  };
-
-  // Phase 1: Initialize MCP bridge (non-blocking for modules, runs in background)
-  updateProgress('mcp-bridge');
+  // Phase 1: Initialize MCP bridge
+  onProgress?.({ phase: 'mcp-bridge', modules: [], currentModule: null });
   mcpBridgeCleanup = initMcpBridge();
   console.debug('[Modules] MCP bridge initialized');
 
-  // Phase 2: Load enabled user-configurable modules
-  updateProgress('modules');
+  // Phase 2: Import all module classes to get their dependencies
+  onProgress?.({ phase: 'modules', modules: [], currentModule: 'Resolving dependencies...' });
 
+  const allModuleInfos: LocalModuleInfo[] = [];
+
+  // Import enabled user modules
   for (const moduleInfo of enabledModules) {
-    const ModuleClass = MODULE_CLASSES[moduleInfo.id];
-    if (!ModuleClass) {
+    const importModule = MODULE_IMPORTS[moduleInfo.id];
+    if (!importModule) {
       console.warn(`[Modules] No class found for module: ${moduleInfo.id}`);
-      updateProgress('modules', moduleInfo.id, 'error');
       continue;
     }
-
-    updateProgress('modules', moduleInfo.id, 'loading');
-
     try {
-      await loadModule(ModuleClass, {
+      const ModuleClass = await importModule();
+      const deps = (ModuleClass as unknown as { dependencies?: string[] }).dependencies ?? [];
+      allModuleInfos.push({
         id: moduleInfo.id,
         name: moduleInfo.name,
-        version: '2.0.0',
         description: moduleInfo.description,
+        icon: moduleInfo.icon,
+        ModuleClass,
+        dependencies: deps,
       });
-      updateProgress('modules', moduleInfo.id, 'complete');
-      console.debug(`[Modules] Loaded: ${moduleInfo.id}`);
     } catch (err) {
-      console.error(`[Modules] Failed to load ${moduleInfo.id}:`, err);
-      updateProgress('modules', moduleInfo.id, 'error');
+      console.error(`[Modules] Failed to import ${moduleInfo.id}:`, err);
     }
   }
 
-  // Load core modules
-  for (const coreModule of CORE_MODULES) {
-    updateProgress('modules', coreModule.id, 'loading');
+  // Import core modules
+  for (const coreId of coreModuleIds) {
+    const importModule = MODULE_IMPORTS[coreId];
+    if (!importModule) continue;
+    try {
+      const ModuleClass = await importModule();
+      const deps = (ModuleClass as unknown as { dependencies?: string[] }).dependencies ?? [];
+      allModuleInfos.push({
+        id: coreId,
+        name: coreId,
+        icon: 'Package',
+        ModuleClass,
+        dependencies: deps,
+      });
+    } catch (err) {
+      console.error(`[Modules] Failed to import core ${coreId}:`, err);
+    }
+  }
+
+  // Resolve load order - filter out modules with missing/disabled dependencies
+  const { toLoad, skipped } = resolveLoadOrder(allModuleInfos, new Set());
+
+  // Log skipped modules
+  for (const { id, missingDeps } of skipped) {
+    console.warn(`[Modules] Skipping "${id}" - missing dependencies: ${missingDeps.join(', ')}`);
+  }
+
+  // Create progress state for modules that will actually load
+  const moduleProgress: ModuleProgress[] = toLoad.map((m) => ({
+    id: m.id,
+    name: m.name,
+    status: 'pending' as const,
+    icon: m.icon ?? 'Package',
+  }));
+
+  const updateProgress = (moduleId: string, status: ModuleProgress['status']) => {
+    const mod = moduleProgress.find((m) => m.id === moduleId);
+    if (mod) mod.status = status;
+    onProgress?.({
+      phase: 'modules',
+      modules: [...moduleProgress],
+      currentModule: mod?.name ?? null,
+    });
+  };
+
+  // Load modules in dependency order
+  for (const modInfo of toLoad) {
+    updateProgress(modInfo.id, 'loading');
 
     try {
-      await loadModule(coreModule.class, {
-        id: coreModule.id,
-        name: coreModule.name,
-        version: '1.0.0',
-        description: coreModule.description,
+      await loadModule(modInfo.ModuleClass, {
+        id: modInfo.id,
+        name: modInfo.name,
+        version: '2.0.0',
+        description: modInfo.description,
       });
-      updateProgress('modules', coreModule.id, 'complete');
-      console.debug(`[Modules] Loaded core: ${coreModule.id}`);
+      updateProgress(modInfo.id, 'complete');
+      console.debug(`[Modules] Loaded: ${modInfo.id}`);
     } catch (err) {
-      console.error(`[Modules] Failed to load core module ${coreModule.id}:`, err);
-      updateProgress('modules', coreModule.id, 'error');
+      console.error(`[Modules] Failed to load ${modInfo.id}:`, err);
+      updateProgress(modInfo.id, 'error');
     }
   }
 
   console.debug('[Modules] Built-in modules loaded');
 
-  // Phase 3: Load external modules (non-blocking, can run in parallel)
-  updateProgress('external');
+  // Phase 3: Load external modules
+  onProgress?.({ phase: 'external', modules: moduleProgress, currentModule: null });
   await initializeExternalModules();
 
   // Phase 4: Complete
-  updateProgress('complete');
+  onProgress?.({ phase: 'complete', modules: moduleProgress, currentModule: null });
   console.debug('[Modules] All modules loaded');
 }
 
@@ -203,5 +288,5 @@ export type {
   LoadedModule,
   ModuleProps,
   ModuleRendererProps,
-} from '@/lib/module-types';
+} from '@/lib/maestro-sdk/types';
 export { ModuleRenderer, useModule, useModulesByDisplayMode } from '@/lib/module-runtime';

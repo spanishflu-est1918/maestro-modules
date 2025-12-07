@@ -13,3 +13,6 @@ export { TerminalTab } from './TerminalTab';
 export { manifest } from './manifest';
 export * from './types';
 
+// Main process bridge (for cross-module use)
+export { terminalBridge } from './main/bridge';
+

@@ -7,14 +7,15 @@
  */
 
 import { useCallback } from 'react';
-import { TerminalPanel, AgentTerminal } from '@/components/Terminal';
+import { TerminalPanel, AgentTerminal } from './components';
 import { useAppStore, appActions } from '@/stores/workspace.store';
 import { useSpacesStore } from '@/stores/spaces.store';
-import type { TerminalState } from '@/components/Terminal/terminal.utils';
+import type { TerminalState } from './components/terminal.utils';
+import { getTerminalState } from './types';
 import type { TerminalTabProps } from './types';
 
 export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
-  // Get the tab from workspace store to access terminalState
+  // Get the tab from workspace store to access moduleState
   const { tabs } = useAppStore();
   const { spaces } = useSpacesStore();
   const tab = tabId ? tabs[tabId] : undefined;
@@ -27,7 +28,7 @@ export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
   const handleStateChange = useCallback(
     (state: TerminalState) => {
       if (tabId) {
-        appActions.updateTabTerminalState(tabId, state);
+        appActions.updateTabModuleState(tabId, state as unknown as Record<string, unknown>);
       }
     },
     [tabId]
@@ -41,7 +42,7 @@ export function TerminalTab({ spaceId, tabId }: TerminalTabProps) {
     );
   }
 
-  const terminalState = tab.terminalState;
+  const terminalState = getTerminalState(tab);
 
   // Agent terminals connect to an existing PTY session
   if (terminalState?.isAgentTerminal) {

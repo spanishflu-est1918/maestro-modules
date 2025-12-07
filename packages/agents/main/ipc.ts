@@ -18,7 +18,6 @@ import { summarizeAgentStatus } from './services/status-summarizer';
 import { wsManager } from '@/services/remote-server/websocket/handler';
 import {
   AGENT_CHANNELS,
-  type ConnectRepoRequest,
   type GetSessionsForSpaceRequest,
   type AgentActivity,
   type AgentStartOptions,
@@ -110,21 +109,6 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
   // MONITOR HANDLERS
   // ──────────────────────────────────────────────────────────────────────────
 
-  ipcMain.handle(AGENT_CHANNELS.CONNECT_REPO, async (_, req: ConnectRepoRequest) => {
-    await ensureServiceStarted();
-    const validatedPath = validatePath(req.path);
-    const validatedSpaceId = validateSpaceId(req.spaceId);
-    service.connectRepo(validatedPath, validatedSpaceId, req.options);
-    return { success: true };
-  });
-
-  ipcMain.handle(AGENT_CHANNELS.DISCONNECT_REPO, async (_, path: string) => {
-    await ensureServiceStarted();
-    const validatedPath = validatePath(path);
-    service.disconnectRepo(validatedPath);
-    return { success: true };
-  });
-
   ipcMain.handle(AGENT_CHANNELS.GET_SESSIONS, async () => {
     await ensureServiceStarted();
     return service.getSessions();
@@ -147,11 +131,6 @@ export function registerAgentHandlers(getMainWindow: () => BrowserWindow | null)
   ipcMain.handle(AGENT_CHANNELS.GET_STATS, async () => {
     await ensureServiceStarted();
     return service.getStats();
-  });
-
-  ipcMain.handle(AGENT_CHANNELS.GET_CONNECTED_REPOS, async () => {
-    await ensureServiceStarted();
-    return service.getConnectedRepos();
   });
 
   ipcMain.handle(AGENT_CHANNELS.GET_SESSION, async (_, { sessionId }: { sessionId: string }) => {

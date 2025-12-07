@@ -5,8 +5,13 @@
  * Steps with the same dependencies run in parallel.
  */
 
-import type { WorkflowStep, WorkflowExecutionState } from '@/types';
-import type { WorkflowEvent, WorkflowRunState, StepExecutionContext } from '../types';
+import type {
+  WorkflowStep,
+  WorkflowExecutionState,
+  WorkflowEvent,
+  WorkflowRunState,
+  StepExecutionContext,
+} from '../types';
 import { getStepType } from '../step-registry';
 import { EventEmitter } from 'eventemitter3';
 

@@ -40,7 +40,7 @@ import { KanbanCard } from './components/KanbanCard';
 import { TaskDetailPanel } from './components/TaskDetailPanel';
 import { tasksActions } from './store';
 import { TASK_COLUMNS, type TaskStatus } from './types';
-import type { ModuleProps } from '@/lib/module-types';
+import type { ModuleProps } from '@/lib/maestro-sdk/types';
 
 interface TasksTabProps extends ModuleProps {
   showStats?: boolean;

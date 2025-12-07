@@ -15,11 +15,15 @@
 import { z } from 'zod';
 import { MaestroModule, contributionRegistry } from '@/lib/maestro-sdk';
 import { getSpacesStore } from '@/stores/spaces.store';
+import { protectedSpacesRegistry } from '@/lib/protected-spaces-registry';
 import { INBOX_SPACE_ID, INBOX_COLOR } from './constants';
 import { InboxStatusBarItem } from './components/InboxStatusBarItem';
 
 export default class InboxModule extends MaestroModule {
   onload(): void {
+    // Register inbox as a protected space (cannot be deleted/archived)
+    protectedSpacesRegistry.register(INBOX_SPACE_ID);
+
     this.ensureInboxExists();
     this.registerStatusBar();
     this.registerMcpTools();
@@ -27,6 +31,7 @@ export default class InboxModule extends MaestroModule {
   }
 
   onunload(): void {
+    protectedSpacesRegistry.unregister(INBOX_SPACE_ID);
     console.debug('[InboxModule] Unloaded');
   }
 

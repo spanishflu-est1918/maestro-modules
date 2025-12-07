@@ -26,15 +26,26 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ChevronRight, Circle, CheckCircle2, Loader2, Archive } from 'lucide-react';
+import { ChevronRight, Circle, CheckCircle2, Loader2, Archive, Star, GripVertical, MoreHorizontal, FolderInput } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useKanbanTasks } from './hooks';
 import { tasksActions } from './store';
 import { PRIORITY_CONFIG, TASK_COLUMNS, type TaskStatus, type Task } from './types';
 import { TaskVaultSheet } from './components/TaskVaultSheet';
-import type { ModuleProps } from '@/lib/module-types';
+import type { ModuleProps } from '@/lib/maestro-sdk/types';
+import { useSpacesStore } from '@/stores/spaces.store';
 
 interface TasksEmbeddedProps extends ModuleProps {
   compact?: boolean;
@@ -81,14 +92,31 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Expand groups that have tasks, collapse empty ones (lazy initializer)
-  const [expandedGroups, setExpandedGroups] = useState<Record<TaskStatus, boolean>>(() => ({
-    'in-progress': (tasksByColumn['in-progress']?.length ?? 0) > 0,
-    'todo': (tasksByColumn['todo']?.length ?? 0) > 0,
-    'inbox': (tasksByColumn['inbox']?.length ?? 0) > 0,
-    'done': false,
-    'archived': false,
-  }));
+  // Track which groups user has manually collapsed
+  const [manuallyCollapsed, setManuallyCollapsed] = useState<Record<TaskStatus, boolean>>({
+    'in-progress': false,
+    'todo': false,
+    'inbox': false,
+    'done': true, // Done starts collapsed
+    'archived': true,
+  });
+
+  // Compute effective expanded state: expand if has tasks AND not manually collapsed
+  const effectiveExpandedGroups = useMemo(() => {
+    const result: Record<TaskStatus, boolean> = {
+      'in-progress': false,
+      'todo': false,
+      'inbox': false,
+      'done': false,
+      'archived': false,
+    };
+    for (const status of EMBEDDED_STATUSES) {
+      const hasTasks = (tasksByColumn[status]?.length ?? 0) > 0;
+      // Expand if has tasks and not manually collapsed
+      result[status] = hasTasks && !manuallyCollapsed[status];
+    }
+    return result;
+  }, [tasksByColumn, manuallyCollapsed]);
 
   // Drag-and-drop sensors
   const sensors = useSensors(
@@ -186,12 +214,13 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
         addTask(newTaskTitle.trim(), 'todo');
         setNewTaskTitle('');
         inputRef.current?.focus();
-        if (!expandedGroups.todo) {
-          setExpandedGroups((prev) => ({ ...prev, todo: true }));
+        // Ensure todo group is not collapsed when adding
+        if (manuallyCollapsed.todo) {
+          setManuallyCollapsed((prev) => ({ ...prev, todo: false }));
         }
       }
     },
-    [newTaskTitle, addTask, expandedGroups.todo]
+    [newTaskTitle, addTask, manuallyCollapsed.todo]
   );
 
   const handleInputKeyDown = useCallback(
@@ -206,7 +235,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
   );
 
   const toggleGroup = useCallback((status: TaskStatus) => {
-    setExpandedGroups((prev) => ({ ...prev, [status]: !prev[status] }));
+    setManuallyCollapsed((prev) => ({ ...prev, [status]: !prev[status] }));
   }, []);
 
   const openTaskVault = useCallback((taskId: string) => {
@@ -268,7 +297,7 @@ export function TasksEmbedded({ spaceId }: TasksEmbeddedProps) {
                 {EMBEDDED_STATUSES.map((status) => {
                   const tasks = tasksByColumn[status] || [];
                   const column = TASK_COLUMNS.find((c) => c.id === status);
-                  const isExpanded = expandedGroups[status];
+                  const isExpanded = effectiveExpandedGroups[status];
 
                   // Hide empty groups except todo and in-progress
                   if (tasks.length === 0 && status !== 'todo' && status !== 'in-progress') {
@@ -456,8 +485,12 @@ function SortableTaskRow({ task, onClick }: SortableTaskRowProps) {
   }
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <TaskRow task={task} onClick={onClick} />
+    <div ref={setNodeRef} style={style}>
+      <TaskRow
+        task={task}
+        onClick={onClick}
+        dragHandleProps={{ ...attributes, ...listeners }}
+      />
     </div>
   );
 }
@@ -471,16 +504,37 @@ interface TaskRowProps {
   onClick?: () => void;
   isDragging?: boolean;
   isPlaceholder?: boolean;
+  dragHandleProps?: Record<string, unknown>;
 }
 
-function TaskRow({ task, onClick, isDragging, isPlaceholder }: TaskRowProps) {
+function TaskRow({ task, onClick, isDragging, isPlaceholder, dragHandleProps }: TaskRowProps) {
   const isCompleted = task.status === 'done';
   const priorityColor = PRIORITY_COLORS[task.priority];
   const hasHighPriority = task.priority === 'urgent' || task.priority === 'high';
+  const { spaces } = useSpacesStore();
+
+  // Get spaces for move-to menu (excluding current space)
+  const availableSpaces = useMemo(() => {
+    return Object.values(spaces).filter(s => s.id !== task.spaceId && !s.archived);
+  }, [spaces, task.spaceId]);
 
   const handleToggleComplete = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     tasksActions.toggleComplete(task.id);
+  }, [task.id]);
+
+  const handleToggleFavourite = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    tasksActions.toggleFavourite(task.id);
+  }, [task.id]);
+
+  const handleArchive = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    tasksActions.archiveTask(task.id);
+  }, [task.id]);
+
+  const handleMoveToSpace = useCallback((newSpaceId: string) => {
+    tasksActions.moveToSpace(task.id, newSpaceId);
   }, [task.id]);
 
   const StatusIcon = STATUS_ICONS[task.status];
@@ -489,6 +543,7 @@ function TaskRow({ task, onClick, isDragging, isPlaceholder }: TaskRowProps) {
   return (
     <div
       onClick={onClick}
+      data-testid="task-row"
       className={cn(
         'group flex items-center gap-1.5 px-1.5 py-1 rounded cursor-pointer',
         'hover:bg-muted/30 transition-all duration-100',
@@ -498,6 +553,17 @@ function TaskRow({ task, onClick, isDragging, isPlaceholder }: TaskRowProps) {
         isPlaceholder && 'border border-dashed border-muted-foreground/20 bg-muted/10'
       )}
     >
+      {/* Drag handle */}
+      {dragHandleProps && (
+        <div
+          data-testid="drag-handle"
+          className="flex-shrink-0 cursor-grab opacity-0 group-hover:opacity-50 hover:opacity-100 transition-opacity"
+          {...dragHandleProps}
+        >
+          <GripVertical className="w-3 h-3 text-muted-foreground" />
+        </div>
+      )}
+
       {/* Priority bar - left edge indicator */}
       {hasHighPriority && (
         <div className={cn(
@@ -506,8 +572,10 @@ function TaskRow({ task, onClick, isDragging, isPlaceholder }: TaskRowProps) {
         )} />
       )}
 
-      {/* Status circle - clickable to toggle */}
+      {/* Status circle - clickable to toggle (checkbox role for tests) */}
       <button
+        role="checkbox"
+        aria-checked={isCompleted}
         onClick={handleToggleComplete}
         className="flex-shrink-0 hover:opacity-70 transition-opacity"
       >
@@ -552,10 +620,80 @@ function TaskRow({ task, onClick, isDragging, isPlaceholder }: TaskRowProps) {
         </div>
       )}
 
-      {/* Favourite star */}
-      {task.isFavourited && (
-        <span className="text-yellow-500/70 text-[9px] flex-shrink-0">★</span>
-      )}
+      {/* Favourite star - interactive toggle */}
+      <button
+        onClick={handleToggleFavourite}
+        title={task.isFavourited ? 'Remove from favourites' : 'Add to favourites'}
+        className={cn(
+          'flex-shrink-0 p-0.5 rounded transition-all',
+          task.isFavourited
+            ? 'text-amber-400 hover:text-amber-500'
+            : 'text-muted-foreground/30 opacity-0 group-hover:opacity-100 hover:text-amber-400'
+        )}
+      >
+        <Star
+          className="w-3 h-3"
+          fill={task.isFavourited ? 'currentColor' : 'none'}
+          strokeWidth={1.5}
+        />
+      </button>
+
+      {/* Archive button */}
+      <button
+        onClick={handleArchive}
+        title="Archive task"
+        className={cn(
+          'flex-shrink-0 p-0.5 rounded transition-all',
+          'text-muted-foreground/30 opacity-0 group-hover:opacity-100 hover:text-foreground'
+        )}
+      >
+        <Archive className="w-3 h-3" />
+      </button>
+
+      {/* More options dropdown */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            data-testid="task-more-options"
+            onClick={(e) => e.stopPropagation()}
+            className={cn(
+              'flex-shrink-0 p-0.5 rounded transition-all',
+              'text-muted-foreground/30 opacity-0 group-hover:opacity-100 hover:text-foreground'
+            )}
+          >
+            <MoreHorizontal className="w-3 h-3" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuItem onClick={handleArchive}>
+            <Archive className="w-4 h-4 mr-2" />
+            Archive
+          </DropdownMenuItem>
+          {availableSpaces.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-testid="move-to-trigger">
+                  <FolderInput className="w-4 h-4 mr-2" />
+                  Move to...
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {availableSpaces.map((space) => (
+                    <DropdownMenuItem
+                      key={space.id}
+                      data-testid={`move-to-${space.name.toLowerCase().replace(/\s+/g, '-')}`}
+                      onClick={() => handleMoveToSpace(space.id)}
+                    >
+                      <span className="mr-2">{space.icon || '📁'}</span>
+                      {space.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

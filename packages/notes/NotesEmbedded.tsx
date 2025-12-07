@@ -25,7 +25,7 @@ import { TRANSFORMERS } from '@lexical/markdown';
 import type { EditorState, SerializedEditorState } from 'lexical';
 import { cn } from '@/lib/utils';
 import { CollapsibleWidget } from '@/components/widgets/CollapsibleWidget';
-import type { ModuleProps } from '@/lib/module-types';
+import type { ModuleProps } from '@/lib/maestro-sdk/types';
 import { useNotesData, useNotesSettings } from './hooks';
 
 // Minimal theme for embedded view

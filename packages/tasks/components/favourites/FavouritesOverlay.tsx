@@ -2,14 +2,11 @@ import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Star, Check, Trash2, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-  useTasksStore,
-  tasksSelectors,
-  tasksActions,
-  type Task,
-} from '@/modules/tasks';
+import { useTasksStore, tasksSelectors, tasksActions } from '../../store';
+import type { Task } from '../../types';
 import { useSpacesStore } from '@/stores/spaces.store';
 import { navigationActions } from '@/stores/workspace.store';
+
 import {
   Dialog,
   DialogContent,

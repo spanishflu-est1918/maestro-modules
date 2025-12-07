@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { Editor } from '@/components/blocks/editor-x/editor';
-import type { Note } from '@/stores/notes.store';
+import type { Note } from '@/modules/notes/store';
 
 // Empty initial state for new notes
 const emptyEditorState = {

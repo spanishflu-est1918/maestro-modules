@@ -12,8 +12,6 @@ import { PRIORITY_CONFIG } from './types';
 
 interface TasksState {
   tasks: Task[];
-  /** Migration version to track data upgrades */
-  _migrationVersion: number;
 }
 
 // Create proxy with history (undo/redo) and IndexedDB persistence
@@ -23,7 +21,6 @@ const {
 } = await persistWithHistory<TasksState>(
   {
     tasks: [],
-    _migrationVersion: 0,
   },
   'maestro-tasks-unified',
   {

@@ -20,7 +20,7 @@ test('inbox: create task and move to another space', async ({ window }) => {
 
   // Find inbox pane and create a task
   const inboxPane = window.locator('[data-pane-id]').filter({ hasText: 'Inbox' });
-  const taskInput = inboxPane.locator('input[placeholder*="task"]');
+  const taskInput = inboxPane.locator('input[placeholder*="Create issue"]');
   await taskInput.click();
   await taskInput.fill('Task to move');
   await window.keyboard.press('Enter');

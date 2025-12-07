@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Star } from 'lucide-react';
-import { useTasksStore, tasksSelectors } from '@/modules/tasks';
+import { useTasksStore, tasksSelectors } from '../../store';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 

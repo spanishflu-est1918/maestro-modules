@@ -5,6 +5,7 @@
 
 import type { LinearOAuthConfig, LinearTokenResponse } from '../types';
 import { linearActions, linearSelectors } from '../store';
+import { LINEAR_TOKEN_KEY_PREFIX } from '../constants';
 
 // OAuth configuration
 // These values are injected at build time via Vite define
@@ -168,8 +169,8 @@ export async function handleAuthCallback(code: string, state: string): Promise<s
     });
 
     // Store refresh token securely in keychain
-    if (tokens.refresh_token && window.secureStore?.setLinearToken) {
-      await window.secureStore.setLinearToken(spaceId, tokens.refresh_token);
+    if (tokens.refresh_token && window.secureStore?.setItem) {
+      await window.secureStore.setItem(LINEAR_TOKEN_KEY_PREFIX + spaceId, tokens.refresh_token);
     }
 
     return spaceId;
@@ -193,8 +194,8 @@ export async function refreshTokenIfNeeded(spaceId: string): Promise<void> {
 
   if (!connection.refreshToken) {
     // Try to get from secure store
-    if (window.secureStore?.getLinearToken) {
-      const refreshToken = await window.secureStore.getLinearToken(spaceId);
+    if (window.secureStore?.getItem) {
+      const refreshToken = await window.secureStore.getItem(LINEAR_TOKEN_KEY_PREFIX + spaceId);
       if (refreshToken) {
         connection.refreshToken = refreshToken;
       } else {
@@ -215,8 +216,8 @@ export async function refreshTokenIfNeeded(spaceId: string): Promise<void> {
     });
 
     // Update secure store if we got a new refresh token
-    if (tokens.refresh_token && window.secureStore?.setLinearToken) {
-      await window.secureStore.setLinearToken(spaceId, tokens.refresh_token);
+    if (tokens.refresh_token && window.secureStore?.setItem) {
+      await window.secureStore.setItem(LINEAR_TOKEN_KEY_PREFIX + spaceId, tokens.refresh_token);
     }
   } catch (error) {
     console.error('[Linear OAuth] Token refresh failed:', error);
@@ -230,8 +231,8 @@ export async function refreshTokenIfNeeded(spaceId: string): Promise<void> {
  */
 export async function disconnectSpace(spaceId: string): Promise<void> {
   // Remove from secure store
-  if (window.secureStore?.deleteLinearToken) {
-    await window.secureStore.deleteLinearToken(spaceId);
+  if (window.secureStore?.removeItem) {
+    await window.secureStore.removeItem(LINEAR_TOKEN_KEY_PREFIX + spaceId);
   }
 
   // Remove from store

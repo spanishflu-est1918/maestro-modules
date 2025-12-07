@@ -12,8 +12,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Check, ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSpacesStore, getSpacesStore } from '@/stores/spaces.store';
-import { tasksActions, getTasksStore } from '@/modules/tasks';
+import { getServiceRegistry } from '@/lib/maestro-sdk';
+import type { TasksService } from '@/modules/tasks/types';
 import type { Space } from '@/types';
+
+// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Safe: App waits for modules to load
+const getTasksService = () => getServiceRegistry().tryGet<TasksService>('tasks')!;
 
 export function QuickCaptureOverlay() {
   const [isOpen, setIsOpen] = useState(false);
@@ -76,7 +80,7 @@ export function QuickCaptureOverlay() {
   const handleAddTask = useCallback(() => {
     if (!taskContent.trim() || !selectedSpaceId) return;
 
-    const task = tasksActions.addTask(selectedSpaceId, taskContent.trim());
+    const task = getTasksService().actions.addTask(selectedSpaceId, taskContent.trim());
     setRecentlyAdded((prev) => [task.id, ...prev].slice(0, 5));
     setTaskContent('');
     inputRef.current?.focus();
@@ -295,7 +299,7 @@ function RecentTask({ taskId, index }: { taskId: string; index: number }) {
 
   // Get task from store (one-time read via useMemo)
   const task = useMemo(() => {
-    const store = getTasksStore();
+    const store = getTasksService().getStore();
     const found = store.tasks.find((t: { id: string }) => t.id === taskId);
     return found ? { title: found.title, spaceId: found.spaceId } : null;
   }, [taskId]);

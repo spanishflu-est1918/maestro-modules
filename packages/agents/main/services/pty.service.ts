@@ -2,7 +2,7 @@ import type { BrowserWindow } from 'electron';
 import * as pty from 'node-pty';
 import stripAnsi from 'strip-ansi';
 import os from 'os';
-import { terminalBridge } from '@/services/remote-server/terminal/bridge';
+import { terminalBridge } from '@/modules/terminal/main/bridge';
 import { getAgentMonitorService } from './monitor';
 import { terminalBuffer } from './terminal-buffer';
 import { summarizeAgentStatus } from './status-summarizer';

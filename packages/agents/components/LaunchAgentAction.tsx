@@ -59,7 +59,7 @@ export function LaunchAgentAction({ space }: SpaceActionProps) {
         'terminal',
         `${agent.emoji} ${agent.label}`,
         {
-          terminalState: {
+          moduleState: {
             buffer: '',
             workingDir: repoPath,
             scrollPosition: 0,

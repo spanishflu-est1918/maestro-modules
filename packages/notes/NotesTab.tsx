@@ -13,7 +13,7 @@ import { useNotesData } from './hooks';
 import { NotesEditor } from './components/NotesEditor';
 import { NotesSidebar } from './components/NotesSidebar';
 import { Button } from '@/components/ui/button';
-import type { ModuleProps } from '@/lib/module-types';
+import type { ModuleProps } from '@/lib/maestro-sdk/types';
 
 interface NotesTabProps extends ModuleProps {
   noteId?: string;

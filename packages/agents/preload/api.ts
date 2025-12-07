@@ -14,8 +14,6 @@ import {
   type AgentStartResult,
   type AgentStatusEvent,
   type AgentPtyDataEvent,
-  type ConnectedRepo,
-  type ConnectRepoRequest,
 } from '../shared/types';
 
 /**
@@ -66,13 +64,6 @@ export function exposeAgentApi(): void {
  */
 export function exposeAgentMonitorApi(): void {
   contextBridge.exposeInMainWorld('agentMonitor', {
-    // Commands
-    connectRepo: (req: ConnectRepoRequest): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.CONNECT_REPO, req) as Promise<{ success: boolean }>,
-
-    disconnectRepo: (path: string): Promise<{ success: boolean }> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.DISCONNECT_REPO, path) as Promise<{ success: boolean }>,
-
     // Queries
     getSessions: (): Promise<AgentSession[]> =>
       ipcRenderer.invoke(AGENT_CHANNELS.GET_SESSIONS) as Promise<AgentSession[]>,
@@ -89,15 +80,10 @@ export function exposeAgentMonitorApi(): void {
     getStats: (): Promise<{
       totalSessions: number;
       activeSessions: number;
-      connectedRepos: number;
     }> => ipcRenderer.invoke(AGENT_CHANNELS.GET_STATS) as Promise<{
       totalSessions: number;
       activeSessions: number;
-      connectedRepos: number;
     }>,
-
-    getConnectedRepos: (): Promise<ConnectedRepo[]> =>
-      ipcRenderer.invoke(AGENT_CHANNELS.GET_CONNECTED_REPOS) as Promise<ConnectedRepo[]>,
 
     // Register pending agent tab for Jump to Terminal
     registerPendingAgentTab: (req: {
